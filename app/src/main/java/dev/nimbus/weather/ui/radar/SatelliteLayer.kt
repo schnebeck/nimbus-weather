@@ -37,7 +37,6 @@ import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.ImageSource
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.max
 
 /**
  * One picture of the view from EUMETSAT's archive of Meteosat imagery (Meteosat Third Generation,
@@ -93,13 +92,12 @@ class SatelliteLayer(
         shownKey.fill(null); shownGeo.fill(null)
     }
 
-    /** The visible area changed: the picture covers it with a margin (like the radar picture). */
+    /** The area the pictures are asked for. */
+    internal val area: FieldGeo? get() = geo
+
+    /** The visible area changed: the picture covers it with a margin, as fine as the view needs and the cells give ([SatelliteCells.area]). */
     fun setView(south: Double, north: Double, west: Double, east: Double) {
-        val g = geo
-        val inside = g != null && FieldGeo.R * Math.toRadians(west) >= g.minX && FieldGeo.R * Math.toRadians(east) <= g.maxX &&
-            FieldGeo.mercY(south) >= g.minY && FieldGeo.mercY(north) <= g.maxY
-        if (inside) return
-        geo = FieldGeo.forView(south, north, west, east, maxSide = MAX_SIDE, minPxKm = 0.0)
+        geo = SatelliteCells.area(geo, south, north, west, east)
     }
 
     /**
@@ -124,6 +122,8 @@ class SatelliteLayer(
         val earlier = picture(g, b.before) ?: return
         put(0, g, key(g, b.before), earlier)
         val later = b.after?.let { picture(g, it) }
+        // the picture after these two unpacked before its turn
+        if (playing && b.after != null) picture(g, b.after + stepMs)
         if (later != null) put(1, g, key(g, b.after), later)
         val f = if (later != null) b.f else 0f
         (style?.getLayer(LAYER_NEXT) as? RasterLayer)?.setProperties(PropertyFactory.rasterOpacity(OPACITY * f * shows))
@@ -136,12 +136,21 @@ class SatelliteLayer(
         bitmaps.get(k)?.let { return it }
         val jpeg = jpegs.get(k) ?: return null
         if (unpacking.add(k)) scope.launch {
-            val bmp = withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) }
+            val bmp = withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.let { smooth(it, g) } }
             if (bmp != null) bitmaps.put(k, bmp)
             unpacking.remove(k)
             last?.invoke()
         }
         return null
+    }
+
+    /** The picture with its cells' boxes smoothed away ([SatelliteCells.smooth]); as it is where it does not have the area's size. */
+    private fun smooth(picture: Bitmap, g: FieldGeo): Bitmap {
+        if (picture.width != g.w || picture.height != g.h) return picture
+        val pixels = IntArray(g.w * g.h)
+        picture.getPixels(pixels, 0, g.w, 0, 0, g.w, g.h)
+        SatelliteCells.smooth(pixels, g)
+        return Bitmap.createBitmap(pixels, g.w, g.h, Bitmap.Config.ARGB_8888)
     }
 
     /** The JPEG from the cache, else loading – on in the layer's scope, whoever waited for it gone. */
@@ -202,9 +211,6 @@ class SatelliteLayer(
         const val DAY_STEP_MS = 30 * 60_000L
         /** The newest picture is about this old. */
         const val LATENCY_MS = 20 * 60_000L
-        /** Longest side of the picture, in pixels (the map scales it). */
-        private const val MAX_SIDE = 1024
-
         /** Into the radar's forecast the satellite fades out within this (radar time) while playing. */
         const val FADE_MS = 10 * 60_000L
 
@@ -240,15 +246,12 @@ class SatelliteLayer(
             return Blend(before, after, ((t - before).toFloat() / stepMs).coerceIn(0f, 1f))
         }
 
-        /** The WMS request for the picture of [g] at [time] (in the map's projection). */
+        /** The WMS request for the picture of [g] at [time]: in the map's projection, with the area's pixels. */
         fun url(g: FieldGeo, time: Long, wms: String = WMS): String {
-            val ratio = (g.maxX - g.minX) / (g.maxY - g.minY)
-            val w = if (ratio >= 1) MAX_SIDE else max(1, (MAX_SIDE * ratio).toInt())
-            val h = if (ratio >= 1) max(1, (MAX_SIDE / ratio).toInt()) else MAX_SIDE
             return String.format(
                 Locale.US, "%s?service=WMS&version=1.3.0&request=GetMap&layers=%s&styles=&format=image/jpeg&crs=EPSG:3857" +
                     "&bbox=%.0f,%.0f,%.0f,%.0f&width=%d&height=%d&time=%s",
-                wms, LAYER, g.minX, g.minY, g.maxX, g.maxY, w, h, RadarSources.isoTime(time),
+                wms, LAYER, g.minX, g.minY, g.maxX, g.maxY, g.w, g.h, RadarSources.isoTime(time),
             )
         }
     }

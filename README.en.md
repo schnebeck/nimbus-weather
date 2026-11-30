@@ -181,7 +181,7 @@ What the app sends to whom and what stays on the phone: [privacy policy](https:/
   one) is loaded once, turned into reflectivity and kept locally until it expires (analyses ~3½ days),
   panning and zooming need no network; opaque colours, roads, borders and names above the radar;
   temperature (with isotherms) and wind layers (arrows or wind barbs, the number in the chosen unit), satellite (Meteosat, every 10 minutes, at the time of
-  the radar image; while playing blended between the pictures, in the look-back every 30 minutes;
+  the radar image; close in drawn smoothly from the picture's cells of about 1 × 1.6 km; while playing blended between the pictures, in the look-back every 30 minutes;
   off in the radar's forecast – there is no picture of it), lightning (from the satellite, all of Europe: each flash a point
   where it struck, shrinking from its minute on and fading within 15 minutes – smoothly while playing), warning map, look-back up to 24 h. The radar of a day in
   the look-back shows temperature, wind, satellite and lightning too. The loop waits only for the

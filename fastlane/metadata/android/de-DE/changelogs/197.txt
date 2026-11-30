@@ -1,0 +1,2 @@
+• Satellitenbild nah herangezoomt: weiche Wolken statt grober Kästchen, und das Bild wird beim Hineinzoomen neu und passend geladen
+• Nah herangezoomt braucht das Satellitenbild nur noch einen Bruchteil der Daten

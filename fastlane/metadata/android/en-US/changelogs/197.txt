@@ -1,0 +1,2 @@
+• Satellite picture close in: smooth clouds, no coarse boxes, and the picture is loaded anew to fit when zooming in
+• Close in the satellite picture takes only a fraction of the data

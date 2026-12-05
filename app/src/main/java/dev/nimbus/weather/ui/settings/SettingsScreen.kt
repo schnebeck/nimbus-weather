@@ -148,6 +148,9 @@ fun SettingsScreen(
                     ToggleRow(stringResource(R.string.settings_radar_autoplay), stringResource(R.string.settings_radar_autoplay_desc), settings.radarAutoplay) { v ->
                         onChange { it.copy(radarAutoplay = v) }
                     }
+                    ToggleRow(stringResource(R.string.settings_satellite_motion), stringResource(R.string.settings_satellite_motion_desc), settings.satelliteMotion) { v ->
+                        onChange { it.copy(satelliteMotion = v) }
+                    }
                     ToggleRow(stringResource(R.string.settings_preload_radar), stringResource(R.string.settings_preload_radar_desc), settings.preloadRadar) { v ->
                         onChange { it.copy(preloadRadar = v) }
                     }

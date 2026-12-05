@@ -326,6 +326,8 @@
 
     <string name="settings_radar_autoplay">Radar automatisch abspielen</string>
     <string name="settings_radar_autoplay_desc">Das Radar öffnet auf dem aktuellen Bild und spielt los, sobald die Vorhersage geladen ist; die Vergangenheit lädt währenddessen. Aus: Es bleibt auf „jetzt“ stehen, bis du auf Play tippst.</string>
+    <string name="settings_satellite_motion">Wolken fließend bewegen</string>
+    <string name="settings_satellite_motion_desc">Spielt das Radar, ziehen die Wolken des Satellitenbilds von einem Bild zum nächsten, statt überzublenden. Ist das Gerät dafür zu langsam, blenden die Bilder von selbst ineinander über. Aus: immer überblenden – weniger Rechenarbeit.</string>
     <string name="settings_preload_radar">Radar vorladen</string>
     <string name="settings_preload_radar_desc">Radarschleife für den zuletzt im Radar gezeigten Ort vorladen, damit sie sofort erscheint: bei offener App etwa alle 15 Minuten, sonst etwa stündlich im Hintergrund, solange der Akku nicht knapp ist</string>
 

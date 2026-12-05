@@ -54,6 +54,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -179,6 +180,8 @@ fun RadarScreen(
     overlays: Set<dev.nimbus.weather.data.model.RadarOverlay> = emptySet(),
     /** Plays by itself once loaded far enough (settings); off, it waits for play. */
     autoplay: Boolean = true,
+    /** Playing, the satellite's clouds move between its pictures (settings); off, the pictures are blended in place. */
+    satelliteMotion: Boolean = true,
     /** The zoom the live radar was last left at (settings); null: [RADAR_ZOOM]. */
     startZoom: Double? = null,
     /** The live radar left at this zoom: kept for the next time and the preview. */
@@ -192,6 +195,11 @@ fun RadarScreen(
     val scope = rememberCoroutineScope()
     val controller = remember { RadarMapController() }
     val sat = remember { SatelliteLayer(scope, container.http) }
+    val motionFits = remember {
+        val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        MotionChoice.fits(am.memoryClass, am.isLowRamDevice)
+    }
+    SideEffect { sat.motion = satelliteMotion && motionFits }
     val light = remember { LightningLayer(scope, container.http) }
     // a new picture area for the satellite after panning or zooming
     var satView by remember { mutableIntStateOf(0) }
@@ -436,8 +444,8 @@ fun RadarScreen(
     }
 
     LaunchedEffect(satellite, warnings) { controller.setOverlays(satellite, warnings && !archive) }
-    // The satellite at the radar's time: standing its 10-minute picture; playing, blended between
-    // pictures 10 minutes apart (a day of the look-back: 30) – live and on a past day
+    // The satellite at the radar's time: standing its 10-minute picture; playing, the picture
+    // between those 10 minutes apart (a day of the look-back: 30) - live and on a past day
     // (in the radar's forecast none: no picture, no attribution)
     val satTime = timeline?.let { tl ->
         val t = tl.frames[frame.coerceIn(0, tl.frames.lastIndex)].time
@@ -509,6 +517,9 @@ fun RadarScreen(
             if (!state.playing) { playing = false; break }
             player.position = state.position
             if (lightning) light.at(lightningTime(tl, state.position))
+            // how long two satellite pictures show at this pace: long enough, the clouds move between them
+            sat.pairMs = baseStepMs * Playback.slowdown(lastZoom ?: openedAt) * satStep(tl) / HistoryRange.STEP_MS
+            sat.steady = loadedFrames >= tl.frames.size
             if (satellite) radarTime(tl, state.position).let { t -> sat.at(t, true, satStep(tl), shows = SatelliteLayer.fade(t, forecastFrom(tl), true)) }
             if (state.position.toInt() != frame) frame = state.position.toInt()
         }

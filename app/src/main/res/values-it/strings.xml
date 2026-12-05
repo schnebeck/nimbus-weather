@@ -340,6 +340,8 @@
 
     <string name="settings_radar_autoplay">Riproduci il radar automaticamente</string>
     <string name="settings_radar_autoplay_desc">Il radar si apre sull\'immagine corrente e avvia la riproduzione una volta caricata la previsione; il passato si carica nel frattempo. Disattivato: rimane su "ora" finché non premi riproduci.</string>
+    <string name="settings_satellite_motion">Muovi le nuvole in modo fluido</string>
+    <string name="settings_satellite_motion_desc">Durante la riproduzione del radar le nuvole dell\'immagine satellitare scorrono da un\'immagine alla successiva invece di sfumare. Se il dispositivo è troppo lento, le immagini sfumano da sole l\'una nell\'altra. Disattivato: sempre in dissolvenza – meno lavoro per il processore.</string>
     <string name="settings_preload_radar">Precarica radar</string>
     <string name="settings_preload_radar_desc">Carica in anticipo il loop radar dell\'ultimo luogo visto sul radar per aprirlo all\'istante: ogni 15 minuti circa ad app aperta, altrimenti ogni ora circa in background se la batteria non è scarica</string>
 

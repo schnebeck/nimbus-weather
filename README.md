@@ -183,7 +183,7 @@ Was die App an wen sendet und was auf dem Handy bleibt: [Datenschutzerklärung](
   Deutschland, die Niederlande in einem) wird einmal geladen, zu Reflektivität aufbereitet und bis zum Verfall lokal gehalten
   (Analysen ~3½ Tage), Verschieben und Zoomen brauchen kein Netz; deckende Farben, Straßen, Grenzen
   und Namen über dem Radar; Temperatur- (mit Isothermen) und Windebene (Pfeile oder Windfiedern, die Zahl in der gewählten Einheit), Satellit (Meteosat, alle
-  10 Minuten, zur Zeit des Radarbilds; nah herangezoomt weich aus den etwa 1 × 1,6 km großen Zellen des Bilds gezeichnet; beim Abspielen zwischen den Bildern überblendet, im Rückblick
+  10 Minuten, zur Zeit des Radarbilds; nah herangezoomt weich aus den etwa 1 × 1,6 km großen Zellen des Bilds gezeichnet; beim Abspielen ziehen die Wolken entlang ihrer berechneten Bewegung von einem Bild zum nächsten – der Boden und die Lichter der Orte bleiben stehen; abschaltbar, und auf einem zu langsamen Gerät blenden die Bilder von selbst ineinander über –, im Rückblick
   alle 30 Minuten; in der Radarvorhersage aus – es gibt kein Bild davon), Blitze (vom Satelliten, ganz Europa: jeder Blitz ein Punkt
   an seinem Ort, der ab seiner Minute schrumpft und in 15 Minuten verblasst – beim Abspielen fließend), Warnkarte, Rückblick bis 24 h. Auch das
   Radar eines Tages im Rückblick zeigt Temperatur, Wind, Satellit und Blitze. Die Schleife wartet nur

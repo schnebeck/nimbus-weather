@@ -1,0 +1,2 @@
+• Satellitenbild beim Abspielen: Die Wolken ziehen fließend von einem Bild zum nächsten, ohne Pumpen; Boden und Lichter der Orte bleiben stehen
+• Einstellung „Wolken fließend bewegen“ unter Radar; auf einem zu langsamen Gerät blenden die Bilder von selbst ineinander über

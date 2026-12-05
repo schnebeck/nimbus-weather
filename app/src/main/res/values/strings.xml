@@ -337,6 +337,8 @@
 
     <string name="settings_radar_autoplay">Play the radar automatically</string>
     <string name="settings_radar_autoplay_desc">The radar opens on the current picture and starts playing once the forecast is loaded; the past loads meanwhile. Off: it stays on “now” until you tap play.</string>
+    <string name="settings_satellite_motion">Move the clouds smoothly</string>
+    <string name="settings_satellite_motion_desc">While the radar plays, the clouds of the satellite picture drift from one picture to the next instead of fading. If the device is too slow for it, the pictures fade into each other by themselves. Off: always fade – less work for the processor.</string>
     <string name="settings_preload_radar">Preload radar</string>
     <string name="settings_preload_radar_desc">Load the radar loop of the place last seen on the radar ahead, so it opens instantly: about every 15 minutes while the app is open, otherwise about every hour in the background while the battery is not low</string>
 

@@ -71,6 +71,26 @@ class SatelliteLayer(
     private val unpacking = ConcurrentHashMap.newKeySet<String>()
     /** The last [at]: shown again when a picture it waited for has come. */
     private var last: (() -> Unit)? = null
+    /** The pictures between two of the service's, with the clouds moved, while playing. */
+    private val between = SatelliteBetween(scope) { g, picture ->
+        shownKey[0] = null
+        put(0, g, BETWEEN, picture)
+    }
+
+    /** The clouds are moved between the pictures while playing (the setting, on a device it fits); off, the pictures are blended in place. */
+    var motion: Boolean
+        get() = between.wanted
+        set(value) { between.wanted = value }
+
+    /** How long a pair of pictures shows at the playback's pace (ms): the clouds are moved only in pairs that show long enough. */
+    var pairMs: Float
+        get() = between.pairMs
+        set(value) { between.pairMs = value }
+
+    /** The radar's loop is loaded: only then the device is judged by how long it takes to move the clouds. */
+    var steady: Boolean
+        get() = between.steady
+        set(value) { between.steady = value }
 
     /** What is shown: the earlier picture's time, the later one's (null: none over it), how far it shows. */
     internal var shown: Blend? = null
@@ -101,11 +121,12 @@ class SatelliteLayer(
     }
 
     /**
-     * Shows the radar's time [time]: standing, its 10-minute picture; [playing], the pictures
-     * [stepMs] apart around it blended by where it lies between them – the clouds pass over
-     * instead of jumping – and the next ones loaded ahead. A picture not there yet keeps the one
-     * before on the map. [shows]: how much the satellite shows at all ([fade]; 0 in the radar's
-     * forecast, where there is no picture).
+     * Shows the radar's time [time]: standing, its 10-minute picture; [playing], the picture
+     * between the two [stepMs] apart around it, by where it lies between them - the clouds moved
+     * along their motion ([SatelliteBetween]) or, where that is off or not ready, the two blended
+     * in place - and the next ones loaded ahead. A picture not there yet keeps the one before on
+     * the map. [shows]: how much the satellite shows at all ([fade]; 0 in the radar's forecast,
+     * where there is no picture).
      */
     fun at(time: Long, playing: Boolean, stepMs: Long, now: Long = System.currentTimeMillis(), shows: Float = 1f) {
         val g = geo ?: return
@@ -113,21 +134,28 @@ class SatelliteLayer(
         (style?.getLayer(LAYER_ID) as? RasterLayer)?.setProperties(PropertyFactory.rasterOpacity(OPACITY * shows))
         if (shows <= 0f) {
             (style?.getLayer(LAYER_NEXT) as? RasterLayer)?.setProperties(PropertyFactory.rasterOpacity(0f))
+            between.rest()
             shown = null
             return
         }
+        if (!playing) between.rest()
         val b = blend(time, now, playing, stepMs)
         listOfNotNull(b.before, b.after).forEach { fetch(g, it) }
         if (playing) (2..AHEAD).map { b.before + it * stepMs }.filter { it <= newest(now) }.forEach { fetch(g, it) }
         val earlier = picture(g, b.before) ?: return
-        put(0, g, key(g, b.before), earlier)
         val later = b.after?.let { picture(g, it) }
-        // the picture after these two unpacked before its turn
-        if (playing && b.after != null) picture(g, b.after + stepMs)
-        if (later != null) put(1, g, key(g, b.after), later)
-        val f = if (later != null) b.f else 0f
-        (style?.getLayer(LAYER_NEXT) as? RasterLayer)?.setProperties(PropertyFactory.rasterOpacity(OPACITY * f * shows))
-        shown = Blend(b.before, b.after.takeIf { later != null }, f)
+        // the picture after these two unpacked before its turn, and the motion towards it found
+        val next = if (playing && b.after != null) picture(g, b.after + stepMs) else null
+        val moved = b.after != null && later != null && between.moved(g, key(g, b.before), earlier, key(g, b.after), later, stepMs, b.f)
+        if (b.after != null && later != null && next != null) between.ahead(g, key(g, b.after), later, key(g, b.after + stepMs), next, stepMs)
+        if (!moved) {
+            put(0, g, key(g, b.before), earlier)
+            if (later != null) put(1, g, key(g, b.after), later)
+        }
+        // moved, the picture between is the lower layer's; blended, the later picture shows over the earlier
+        val over = if (later != null && !moved) b.f else 0f
+        (style?.getLayer(LAYER_NEXT) as? RasterLayer)?.setProperties(PropertyFactory.rasterOpacity(OPACITY * over * shows))
+        shown = Blend(b.before, b.after.takeIf { later != null }, if (later != null) b.f else 0f, moved)
     }
 
     /** The picture unpacked, else on its way: [at] again when it is there. */
@@ -187,8 +215,11 @@ class SatelliteLayer(
 
     private fun key(g: FieldGeo, time: Long) = "${g.minX.toLong()},${g.minY.toLong()},${g.maxX.toLong()},${g.maxY.toLong()}@$time"
 
-    /** The earlier picture's time, the later one's (null: none – standing, or the newest), how far the later one shows (0–1). */
-    data class Blend(val before: Long, val after: Long?, val f: Float)
+    /**
+     * The earlier picture's time, the later one's (null: none - standing, or the newest), how far
+     * the way from the one to the other (0..1), and whether the clouds are moved between them.
+     */
+    data class Blend(val before: Long, val after: Long?, val f: Float, val moved: Boolean = false)
 
     companion object {
         const val SOURCE = "sat"
@@ -197,6 +228,8 @@ class SatelliteLayer(
         const val LAYER_ID = "sat"
         /** The later picture's layer (over the earlier one, "sat"). */
         const val LAYER_NEXT = "sat-next"
+        /** What the lower layer shows while a picture between two is on it: none of the service's pictures. */
+        private const val BETWEEN = "between"
         /** The satellite's opacity over the map. */
         const val OPACITY = 0.75f
         /** Pictures loaded ahead of playback. */

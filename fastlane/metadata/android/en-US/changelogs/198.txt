@@ -1,0 +1,2 @@
+• Satellite picture while playing: the clouds drift smoothly from one picture to the next, without pumping; the ground and the lights of the towns stay where they are
+• Setting “Move the clouds smoothly” under Radar; on a device too slow for it the pictures fade into each other by themselves

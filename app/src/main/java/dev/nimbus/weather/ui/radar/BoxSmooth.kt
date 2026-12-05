@@ -101,7 +101,7 @@ internal object BoxSmooth {
     fun down(pixels: IntArray, w: Int, h: Int, spans: Spans) = shared(w) { from, until -> lines(pixels, from, until, 1, w, spans) }
 
     /** [lines] lines in [SHARES] stretches, each on a thread of its own: no line is in two of them. */
-    private fun shared(lines: Int, stretch: (from: Int, until: Int) -> Unit) {
+    fun shared(lines: Int, stretch: (from: Int, until: Int) -> Unit) {
         val shares = minOf(SHARES, lines)
         IntStream.range(0, shares).parallel().forEach { share -> stretch(lines * share / shares, lines * (share + 1) / shares) }
     }

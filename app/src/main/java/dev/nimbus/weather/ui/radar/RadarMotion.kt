@@ -98,8 +98,18 @@ object RadarMotion {
             val i = gy * gw + gx
             u[i] = (bdx + sx) * f; v[i] = (bdy + sy) * f; wt[i] = mass
         }
-        rejectOutliers(u, v, wt, gw, gh, tolerance = 2.5f * f)
-        // Fill and smooth: weighted mean of the 3 × 3 neighbourhood, twice; empty blocks get the field's mean
+        val (cu, cv) = settled(u, v, wt, gw, gh, tolerance = 2.5f * f)
+        val x0 = (bs / 2f) * f; val step = (stride * f).toFloat()
+        return Flow(gw, gh, x0, x0, step, cu, cv)
+    }
+
+    /**
+     * The motion of every block from what the blocks with a weight ([wt]) found: the outliers
+     * dropped ([rejectOutliers]), then filled and smoothed - the weighted mean of the 3 x 3
+     * neighbourhood, twice; blocks without a weight around them get the field's mean.
+     */
+    internal fun settled(u: FloatArray, v: FloatArray, wt: FloatArray, gw: Int, gh: Int, tolerance: Float): Pair<FloatArray, FloatArray> {
+        rejectOutliers(u, v, wt, gw, gh, tolerance)
         val total = wt.sum()
         val mu = if (total > 0) (0 until u.size).sumOf { (u[it] * wt[it]).toDouble() }.toFloat() / total else 0f
         val mv = if (total > 0) (0 until v.size).sumOf { (v[it] * wt[it]).toDouble() }.toFloat() / total else 0f
@@ -119,8 +129,7 @@ object RadarMotion {
             }
             cu = nu; cv = nv; cwt = nw
         }
-        val x0 = (bs / 2f) * f; val step = (stride * f).toFloat()
-        return Flow(gw, gh, x0, x0, step, cu, cv)
+        return cu to cv
     }
 
     /** The widest search, in coarse pixels each way: (2 · 16 + 1)² shifts per block. */

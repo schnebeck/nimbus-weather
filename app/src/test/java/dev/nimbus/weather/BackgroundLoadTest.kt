@@ -96,6 +96,8 @@ class BackgroundLoadTest {
     }
 
     @Test fun withoutTheAppShownTheLoadDoesNotWaitForASlowRadar() {
+        // the first load of a process loads its classes: its time tells nothing about the wait
+        load(background = true)
         val (data, took) = load(background = true)
         assertTrue("the load took $took ms", took < radarMs - 200)
         assertNull(data.radarNow)

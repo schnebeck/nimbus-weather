@@ -99,6 +99,10 @@ internal class RadarMapController {
         warnings = warn
         (s.getLayer(SatelliteLayer.LAYER_ID) as? RasterLayer)?.state(sat, if (sat) SatelliteLayer.OPACITY else 0f)
         s.getLayer(SatelliteLayer.LAYER_NEXT)?.setProperties(PropertyFactory.visibility(if (sat) Property.VISIBLE else Property.NONE))
+        // the lines' dark rims while a picture lies under them: a road must not vanish in a cloud
+        for (rim in s.layers.filter { it.id.endsWith(MapContrast.SUFFIX) }) {
+            rim.setProperties(PropertyFactory.visibility(if (sat) Property.VISIBLE else Property.NONE))
+        }
         (s.getLayer("warn") as? RasterLayer)?.state(warn, if (warn) 0.55f else 0f)
     }
 

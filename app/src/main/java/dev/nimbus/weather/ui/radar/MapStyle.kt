@@ -60,7 +60,7 @@ object MapStyle {
 
     private suspend fun localized(http: OkHttpClient, language: String): JsonObject = mutex.withLock {
         cache[language]?.let { return it }
-        val out = fillsFirst(slate(localize(http.getJson(STYLE_URL).jsonObject, language)))
+        val out = MapContrast.under(fillsFirst(slate(localize(http.getJson(STYLE_URL).jsonObject, language))))
         cache[language] = out
         out
     }

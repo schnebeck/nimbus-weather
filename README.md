@@ -225,7 +225,10 @@ Was die App an wen sendet und was auf dem Handy bleibt: [Datenschutzerklärung](
   Hochwassermeldungen 10 Minuten, Pegel 15, Luftqualität und Badestellen 60, Pollen 3 Stunden. Ist er
   abgelaufen, meldet er das selbst – sein Punkt wird im selben Moment gelb (kein Zeitgeber, der die
   Seite neu zeichnet) – und nur er wird neu geladen; jede Kachel wird grün, sobald ihre Quelle
-  geantwortet hat. Ist der Standort veraltet, sind es alle Daten von „Mein Standort“ mit ihm. Gespeichertes ohne Nutzen wird gelöscht: Momentdaten nach 4 Tagen (so weit reicht
+  geantwortet hat. Grün heißt: Alles, was die Kachel zeigt, ist da. Tage, Niederschlag und Luftdruck
+  zeigen auch die Messwerte von heute aus dem Rückblick, der für den sichtbaren Ort geladen wird –
+  beim Wechsel auf einen Ort sind sie gelb, bis er da ist; die Radar-Vorschau ist gelb, bis ihr
+  neuestes Radarbild gezeichnet ist (geholt mit jedem Laden des Orts). Ist der Standort veraltet, sind es alle Daten von „Mein Standort“ mit ihm. Gespeichertes ohne Nutzen wird gelöscht: Momentdaten nach 4 Tagen (so weit reicht
   der Rückblick), Listen (Pegel, Badestellen, Gezeiten) nach 30 Tagen ohne Nutzung, das Wetter
   entfernter Orte sofort.
 - **Orte, Einstellungen**: Standort und gespeicherte Orte, jeder mit dem Wettersymbol von jetzt

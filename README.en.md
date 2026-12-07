@@ -219,7 +219,11 @@ What the app sends to whom and what stays on the phone: [privacy policy](https:/
 - **Shelf life**: each part of the data has its own – forecast, station, citizen sensors and flood
   alerts 10 minutes, gauges 15, air quality and bathing waters 60, pollen 3 hours. Past it, the part
   tells so itself – its dot turns yellow that very moment (no timer redrawing the page) – and only
-  that part is loaded again; each card turns green as soon as its source has answered. With the
+  that part is loaded again; each card turns green as soon as its source has answered. Green
+  means: all the card shows is there. Days, precipitation and pressure show today's readings from
+  the look-back too, which is loaded for the place shown – switching to a place they are yellow
+  until it is there; the radar preview is yellow until its newest radar picture is drawn (fetched
+  with every load of the place). With the
   position out of date, so are all data of "My location". Stored data nobody needs is deleted: data
   of a moment after 4 days (as far as the look-back reaches), lists (gauges, bathing waters, tides)
   after 30 days without use, the weather of removed places at once.

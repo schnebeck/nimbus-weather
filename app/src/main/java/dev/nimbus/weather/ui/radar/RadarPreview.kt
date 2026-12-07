@@ -168,6 +168,15 @@ object RadarPreview {
         return bmp
     }
 
+    /** The weather's load (its time) for which a view's newest picture was fetched, by the view's picture. */
+    private val newestFor = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** The newest picture of the view [key] was fetched for the weather's load of [load]. */
+    fun newestFetched(key: String, load: Long) { newestFor[ok(key)] = load }
+
+    /** Whether the picture stored for the view [key] is the newest one fetched for the weather's load of [load]. */
+    fun showsNewest(key: String, load: Long): Boolean = newestFor[ok(key)] == load
+
     /**
      * The radar picture of step [frame] for the preview area ([RadarPicture.still]). Null on
      * errors; an overlay without bitmap means "no precipitation".

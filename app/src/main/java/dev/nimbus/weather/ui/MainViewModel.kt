@@ -211,7 +211,7 @@ class MainViewModel(
             is dev.nimbus.weather.data.repo.RecordKey.Part ->
                 _state.value.pages.firstOrNull { it.id == key.placeId }?.let { load(it, force = false) }
             is dev.nimbus.weather.data.repo.RecordKey.LookBack ->
-                if (key.placeId == shownPlaceId(_state.value) && _state.value.states[key.placeId]?.history != null) loadHistory(key.placeId)
+                if (key.placeId == shownPlaceId(_state.value) && lookBackAsked(_state.value.states[key.placeId])) loadHistory(key.placeId)
             // asked for by its card only: again where it was
             is dev.nimbus.weather.data.repo.RecordKey.Spread ->
                 if (_state.value.states[key.placeId]?.spreadTried == true) loadSpread(key.placeId)
@@ -231,9 +231,15 @@ class MainViewModel(
         st.pages.forEach { if (!(it.isCurrentLocation && st.locationStatus == LocationStatus.LOADING)) load(it, force = false) }
         // the look-back (and today's measurements) of the place shown – the others' when they are
         // shown (their page asks): each is a round of requests to the station, radar and satellite
-        shownPlaceId(st)?.let { id -> if (st.states[id]?.history != null) loadHistory(id) }
+        shownPlaceId(st)?.let { id -> if (lookBackAsked(st.states[id])) loadHistory(id) }
         st.states.forEach { (id, ps) -> if (ps.spreadTried) loadSpread(id) }
     }
+
+    /**
+     * The look-back of a place was asked for: it is there, or its load failed - a failed one is
+     * asked again like one out of date, the cards showing today's readings wait for it.
+     */
+    private fun lookBackAsked(ps: PlaceState?) = ps != null && (ps.history != null || ps.historyError)
 
     /** The place whose page is shown. */
     private fun shownPlaceId(st: UiState): String? = (st.pages.firstOrNull { it.id == st.selectedPlaceId } ?: st.pages.firstOrNull())?.id

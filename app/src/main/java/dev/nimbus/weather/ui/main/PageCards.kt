@@ -101,11 +101,28 @@ internal fun cardParts(key: String): Set<dev.nimbus.weather.data.model.DataPart>
 internal fun cardStatus(key: String, stale: Set<dev.nimbus.weather.data.model.DataPart>): CardStatus? =
     cardParts(key)?.let { parts -> if (parts.any { it in stale }) CardStatus.STALE else CardStatus.FRESH }
 
-/** The status of card [key]: by its parts, the spread of the forecast by its own record. */
+/**
+ * Whether the card [key] shows today's readings beside the forecast (the hours over, measured):
+ * they are the look-back's, fetched when the place's page is shown - until they are there the
+ * card still changes, so it is as current as the look-back.
+ */
+internal fun showsLookBack(key: String): Boolean = key == "daily" || key == "precip" || key == "pressure-chart"
+
+/**
+ * Status of the card [key] by all it shows: its parts ([stale]: the ones out of date) and, where
+ * it shows today's readings ([showsLookBack]), the look-back ([lookBackCurrent]).
+ */
+internal fun cardStatus(key: String, stale: Set<dev.nimbus.weather.data.model.DataPart>, lookBackCurrent: Boolean): CardStatus? =
+    cardStatus(key, stale)?.let { byParts -> if (showsLookBack(key) && !lookBackCurrent) CardStatus.STALE else byParts }
+
+/**
+ * The status of card [key]: by its parts and the look-back, the spread of the forecast by its own
+ * record. The look-back's record is read only by the cards showing it: its events draw no other.
+ */
 @Composable
 private fun cardStatusOf(key: String, stale: Set<dev.nimbus.weather.data.model.DataPart>, shelf: dev.nimbus.weather.data.repo.Shelf, placeId: String): CardStatus? =
     if (key == "spread") { if (shelf.spreadState(placeId) == dev.nimbus.weather.data.repo.RecordState.CURRENT) CardStatus.FRESH else CardStatus.STALE }
-    else cardStatus(key, stale)
+    else cardStatus(key, stale, lookBackCurrent = !showsLookBack(key) || shelf.lookBackState(placeId) == dev.nimbus.weather.data.repo.RecordState.CURRENT)
 
 /**
  * One card of the page: popping in when it arrived, with its status dot – read from the records of

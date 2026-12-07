@@ -92,13 +92,17 @@ class WnOverPlaceTest {
         throw AssertionError("no echo in the analysis")
     }
 
-    /** The analysis and the 24 steps of its nowcast, each the mm of its reflectivity in the place's cell - out of one archive. */
+    /**
+     * The analysis and the 24 steps of its nowcast, each the mm of its reflectivity in the place's
+     * cell - out of one archive. A step stands for the 5 minutes from its time on and is keyed by
+     * their end.
+     */
     @Test fun theNowcastOverAPlaceIsReadFromTheFiles() = runBlocking {
         files.put(issue, wnFile(), newest = true)
         val (lat, lon, dbz) = wetPlace()
         val (run, steps) = WnOverPlace.nowcast(files.http, lat, lon)!!
         assertEquals(issue, run)
-        assertEquals((0..24).map { issue + it * 5 * min }, steps.keys.sorted())
+        assertEquals((1..25).map { issue + it * 5 * min }, steps.keys.sorted())
         assertTrue("$dbz dBZ", SpotSource.stepMm(dbz) > 0.0)
         for (mm in steps.values) assertEquals(SpotSource.stepMm(dbz), mm, 0.0)
         assertEquals("the archive whole, once: ${files.asked}", 1, files.asked.count { it == "composite_wn_20261124_1920.tar" })
@@ -134,7 +138,7 @@ class WnOverPlaceTest {
         radarFiles = object : RadarFiles {
             override suspend fun nowcast(lat: Double, lon: Double): Pair<Long?, Map<Long, Double>>? {
                 read.incrementAndGet()
-                return if (filesAnswer) issue to (0..24).associate { issue + it * 5 * min to 0.25 } else null
+                return if (filesAnswer) issue to (1..25).associate { issue + it * 5 * min to 0.25 } else null
             }
 
             override suspend fun measured(lat: Double, lon: Double, from: Long, to: Long): Map<Long, Double>? = null
@@ -161,6 +165,9 @@ class WnOverPlaceTest {
         val radar = spot(read, filesAnswer = false).radarNow(52.37, 9.73, issue + 3 * min)!!
         assertEquals(1, read.get())
         assertEquals(1, nowcastAsked.get())
-        assertEquals(SpotSource.stepMm(30.0), radar.steps.getValue(issue + 5 * min), 0.0)
+        // the measured scan of the analysis' time ends at issue + 5: the nowcast follows it
+        assertEquals(issue + 5 * min, radar.time)
+        assertEquals(SpotSource.stepMm(30.0), radar.steps.getValue(issue + 10 * min), 0.0)
+        assertEquals(issue + 125 * min, radar.steps.keys.max())
     }
 }

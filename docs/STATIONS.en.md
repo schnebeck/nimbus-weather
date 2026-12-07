@@ -138,10 +138,16 @@ What the radar measures over the place now (RY) and its nowcast (WN) are read fr
 radar files on its file server (opendata.dwd.de): RY as one file of 20 to 30 kB for every 5
 minutes, WN as one archive of 0.8 to 1.6 MB (depending on the weather) with the analysis and the 24 steps of its nowcast – both
 on the same 1 km grid (1100 × 1200 cells), from which the value of the cell over the place is
-taken. The server hands out stored files as they are; fetched once, they serve all places. An RY
-file carries the end of its 5 minutes in its name and is there some 20 seconds after it; Nimbus
-keeps its step under the start of these 5 minutes, the time of the radars' scan, under which the
-nowcast's analysis stands too.
+taken. The server hands out stored files as they are; fetched once, they serve all places.
+
+The DWD names a 5-minute step of its radar by the time of the radars' scan and counts it into the
+5 minutes that follow: the scan of 12:55 is the precipitation from 12:55 to 13:00 and the last
+step of the hour to 13:00. The map service and the nowcast (WN) name the step by its scan, an RY
+file carries the end of the 5 minutes in its name and is there some 20 seconds after it. Nimbus
+keeps every step under the end of its 5 minutes; quarter hours and hours are made of the steps
+that end in them. The DWD's hourly sums (RW) show the assignment: on 7 December 2026 the sums to
+15:20 and 15:30 UTC agreed best with the twelve RY files that end in the hour (correlation 0.96
+and 0.97; shifted by one step 0.93 to 0.96).
 
 The DWD's map service (maps.dwd.de) computes every answer and is not made for a request from
 every device every few minutes. Nimbus asks it for the measurement and the nowcast over the place

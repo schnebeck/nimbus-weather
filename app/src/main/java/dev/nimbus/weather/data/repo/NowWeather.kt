@@ -147,8 +147,12 @@ object NowWeather {
     /** What the radar says of now: its newest quarter hour of measured steps. */
     private const val NOW_QUARTER_MS = 15 * 60_000L
 
-    /** [radar] while it still stands for [now]; null: too old or none. */
-    fun radarValid(radar: RadarNow?, now: Long): RadarNow? = radar?.takeIf { now - it.time in 0..RADAR_VALID_MS }
+    /**
+     * [radar] while it still stands for [now]; null: too old or none. Its newest measured step may
+     * end after [now]: the scan it stands for is there before its 5 minutes are over.
+     */
+    fun radarValid(radar: RadarNow?, now: Long): RadarNow? =
+        radar?.takeIf { now - it.time in -dev.nimbus.weather.data.remote.SpotSource.SCAN_TO_END_MS..RADAR_VALID_MS }
 
     /**
      * This load's radar ([fresh]) with what the last answer ([last]) still stands for: no answer –

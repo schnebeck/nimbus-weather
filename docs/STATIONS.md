@@ -142,9 +142,17 @@ Radardateien des DWD auf seinem Dateiserver (opendata.dwd.de): RY als eine Datei
 5 Minuten, WN als ein Archiv von 0,8 bis 1,6 MB (je nach Wetter) mit der Analyse und den 24 Schritten ihrer Vorhersage –
 beide auf demselben 1-km-Raster (1100 × 1200 Zellen), aus dem der Wert der Zelle über dem Ort
 genommen wird. Der Server liefert gespeicherte Dateien aus, wie sie sind; einmal geholt, dienen
-sie allen Orten. Eine RY-Datei trägt das Ende ihrer 5 Minuten im Namen und liegt etwa 20 Sekunden
-danach bereit; ihr Schritt steht bei Nimbus unter dem Anfang dieser 5 Minuten, der Zeit des
-Radarumlaufs, unter der auch die Analyse der Vorhersage steht.
+sie allen Orten.
+
+Der DWD benennt einen 5-Minuten-Schritt seines Radars nach der Zeit des Radarumlaufs und zählt ihn
+zu den 5 Minuten danach: Der Umlauf von 12:55 ist der Niederschlag von 12:55 bis 13:00 und der
+letzte Schritt der Stunde bis 13:00. Kartendienst und Vorhersage (WN) nennen den Schritt nach
+seinem Umlauf, eine RY-Datei trägt das Ende der 5 Minuten im Namen und liegt etwa 20 Sekunden
+danach bereit. Nimbus führt jeden Schritt unter dem Ende seiner 5 Minuten; Viertelstunden und
+Stunden bestehen aus den Schritten, die in ihnen enden. Die Stundensummen des DWD (RW) belegen die
+Zuordnung: Am 07.12.2026 stimmten die Summen bis 15:20 und 15:30 UTC am besten mit den zwölf
+RY-Dateien überein, die in der jeweiligen Stunde enden (Korrelation 0,96 und 0,97; um einen
+Schritt verschoben 0,93 bis 0,96).
 
 Der Kartendienst des DWD (maps.dwd.de) berechnet jede Antwort einzeln und ist nicht dafür gemacht,
 dass jedes Gerät ihn alle paar Minuten fragt. Nimbus fragt ihn für Messung und Vorhersage über dem

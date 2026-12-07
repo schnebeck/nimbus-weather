@@ -72,7 +72,7 @@ class SpotSource(
         }
         val ry = async {
             if (lacking.none { it > to - RY_SPAN_MS }) null
-            else runCatching { http.getJson(pointUrl(RY, lat, lon, maxOf(from, to - RY_SPAN_MS), to)) }.getOrNull()?.let(::series)
+            else runCatching { http.getJson(stepsUrl(RY, lat, lon, maxOf(from, to - RY_SPAN_MS), to)) }.getOrNull()?.let(::steps)
         }
         val adjusted = kept + rw.await().orEmpty().filterKeys { it % HOUR_MS == 0L }
         RadarSums(adjusted, hourly(adjusted, ry.await().orEmpty()))
@@ -94,7 +94,7 @@ class SpotSource(
         late: kotlinx.coroutines.CoroutineScope? = null, arrived: suspend (Map<Long, Double>) -> Unit = {},
     ): Map<Long, Double> = coroutineScope {
         val kept = known.filterKeys { it in from..to }
-        suspend fun ask(stretch: LongRange) = runCatching { analysis(http.getJson(pointUrl(WN_ANALYSIS, lat, lon, stretch.first, stretch.last))) }.getOrNull()
+        suspend fun ask(stretch: LongRange) = runCatching { analysis(http.getJson(stepsUrl(WN_ANALYSIS, lat, lon, stretch.first, stretch.last))) }.getOrNull()
         // the newest stretch first: today's hours are the ones looked at first
         val asked = SpotRing.stretches(kept.keys, from, to).asReversed().map { stretch ->
             val request = (late ?: this).async {
@@ -108,21 +108,22 @@ class SpotSource(
         kept + asked.flatMap { it.await().entries }.associate { it.key to it.value }
     }
 
-    /** RY's measured 5-minute steps over the place (mm by their ends) from [from] to [to]; empty outside the radar's area or without an answer. */
+    /** RY's measured 5-minute steps over the place (mm by their ends) that end from [from] to [to]; empty outside the radar's area or without an answer. */
     suspend fun radarSteps(lat: Double, lon: Double, from: Long, to: Long): Map<Long, Double> =
-        runCatching { series(http.getJson(pointUrl(RY, lat, lon, from, to))) }.getOrDefault(emptyMap())
+        runCatching { steps(http.getJson(stepsUrl(RY, lat, lon, from, to))) }.getOrDefault(emptyMap())
 
     /**
      * Precipitation over the place now: RY's newest 5-minute steps (up to [NOW_STEPS]) as a rate,
-     * stamped with the newest one; null outside the radar's area. Both the measured steps and the
-     * nowcast come out of the DWD's files where they are there ([fromFiles]).
+     * stamped with the end of the newest one; null outside the radar's area. Both the measured
+     * steps and the nowcast come out of the DWD's files where they are there ([fromFiles]). The
+     * map service has a scan before its 5 minutes are over: its newest step may end after [now].
      */
     suspend fun radarNow(lat: Double, lon: Double, now: Long): RadarNow? = coroutineScope {
         // the nowcast on its own: without it, what falls now still counts
         val wn = async {
-            fromFiles({ it.nowcast(lat, lon) }) { nowcast(http.getJson(pointUrl(WN, lat, lon, now - NOW_STEPS * STEP_MS, now + AHEAD_MS))) }
+            fromFiles({ it.nowcast(lat, lon) }) { nowcast(http.getJson(stepsUrl(WN, lat, lon, now - NOW_STEPS * STEP_MS, now + AHEAD_MS))) }
         }
-        val ry = fromFiles({ it.measured(lat, lon, now - NOW_SPAN_MS, now) }) { series(http.getJson(pointUrl(RY, lat, lon, now - NOW_SPAN_MS, now))) }
+        val ry = fromFiles({ it.measured(lat, lon, now - NOW_SPAN_MS, now) }) { steps(http.getJson(stepsUrl(RY, lat, lon, now - NOW_SPAN_MS, now + STEP_MS))) }
             ?: throw java.io.IOException("RY: no answer")
         val r = now(ry) ?: return@coroutineScope null.also { wn.cancel() }
         val ahead = wn.await()
@@ -185,6 +186,13 @@ class SpotSource(
         return null
     }
 
+    /**
+     * The 5-minute steps of [layer] at the place that end from [from] to [to]. The DWD names a
+     * step by the time of its scan, which is the start of the 5 minutes it stands for: the scans
+     * asked for are those of 5 minutes earlier.
+     */
+    private fun stepsUrl(layer: String, lat: Double, lon: Double, from: Long, to: Long): String = pointUrl(layer, lat, lon, from - STEP_MS, to - STEP_MS)
+
     /** The values of [layer] at the place from [from] to [to] (GetFeatureInfo with a time range). */
     private fun pointUrl(layer: String, lat: Double, lon: Double, from: Long, to: Long): String = pointUrl(layer, lat, lon, "${iso(from)}/${iso(to)}")
 
@@ -221,12 +229,15 @@ class SpotSource(
         fun fullHours(from: Long, to: Long): String =
             ((from + HOUR_MS - 1) / HOUR_MS * HOUR_MS..to step HOUR_MS).joinToString(",") { iso(it) }
 
-        /** The analysis' answer: the time of each step → its rate (mm/h, 0: no echo); a step without a value or "no data" left out. */
+        /**
+         * The analysis' answer: the end of each step's 5 minutes ([SCAN_TO_END_MS] after its scan)
+         * → its rate (mm/h, 0: no echo); a step without a value or "no data" left out.
+         */
         fun analysis(root: JsonElement): Map<Long, Double> = root.obj()?.a("features").orEmpty().mapNotNull { e ->
             val p = (e as? JsonObject)?.o("properties") ?: return@mapNotNull null
             val t = runCatching { Instant.parse(p.s("TIME")).toEpochMilli() }.getOrNull() ?: return@mapNotNull null
             val dbz = p.keys.firstOrNull { it != "TIME" && it != "REFERENCE_TIME" }?.let { p.d(it) }?.takeIf { it > NO_DATA_DBZ } ?: return@mapNotNull null
-            t to kotlin.math.round(rate(dbz) * 100) / 100
+            t + SCAN_TO_END_MS to kotlin.math.round(rate(dbz) * 100) / 100
         }.toMap()
 
         /**
@@ -278,7 +289,10 @@ class SpotSource(
         /** The mm a reflectivity of [dbz] gives in a step of 5 minutes, to a thousandth. */
         fun stepMm(dbz: Double): Double = kotlin.math.round(rate(dbz) * STEP_MS / HOUR_MS * 1000) / 1000
 
-        /** The nowcast's answer: its analysis, and the mm of each 5 minutes by their ends ("no data" left out); null: none. */
+        /**
+         * The nowcast's answer: the time of its analysis, and the mm of each 5 minutes by their
+         * ends, [SCAN_TO_END_MS] after the time the step is named by ("no data" left out); null: none.
+         */
         fun nowcast(root: JsonElement): Pair<Long?, Map<Long, Double>>? {
             var issue: Long? = null
             val steps = root.obj()?.a("features").orEmpty().mapNotNull { e ->
@@ -286,10 +300,20 @@ class SpotSource(
                 val t = runCatching { Instant.parse(p.s("TIME")).toEpochMilli() }.getOrNull() ?: return@mapNotNull null
                 p.s("REFERENCE_TIME")?.let { r -> runCatching { Instant.parse(r).toEpochMilli() }.getOrNull() }?.let { issue = it }
                 val dbz = p.keys.firstOrNull { it != "TIME" && it != "REFERENCE_TIME" }?.let { p.d(it) }?.takeIf { it > NO_DATA_DBZ } ?: return@mapNotNull null
-                t to stepMm(dbz)
+                t + SCAN_TO_END_MS to stepMm(dbz)
             }.toMap()
             return if (steps.isEmpty()) null else issue to steps
         }
+
+        /**
+         * The DWD names a 5-minute step of its radar by the time of the scan - the start of the 5
+         * minutes the scan stands for (its hourly sums count the scan of 12:55 into the hour to
+         * 13:00). A step is kept under the end of its 5 minutes.
+         */
+        const val SCAN_TO_END_MS = 5 * 60_000L
+
+        /** RY's 5-minute steps of a point answer: the end of each step's 5 minutes → its mm ([series], [SCAN_TO_END_MS]). */
+        fun steps(root: JsonElement): Map<Long, Double> = series(root).mapKeys { it.key + SCAN_TO_END_MS }
 
         /** A time series of a point answer: time → value; "no data" (negative, outside the radars) left out. */
         fun series(root: JsonElement): Map<Long, Double> = root.obj()?.a("features").orEmpty().mapNotNull { e ->

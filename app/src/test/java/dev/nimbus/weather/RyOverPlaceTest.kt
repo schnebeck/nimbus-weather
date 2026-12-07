@@ -55,6 +55,8 @@ class RyOverPlaceTest {
     private val files = DwdFileServer()
     private val map = MockWebServer()
     private val mapAsked = AtomicInteger()
+    /** The times the map service was last asked for. */
+    @Volatile private var mapTimes: String? = null
 
     @Before fun setUp() {
         RyOverPlace.reset()
@@ -62,6 +64,7 @@ class RyOverPlaceTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.url.queryParameter("layers") != "dwd:RADOLAN-RY") return MockResponse.Builder().code(500).build()
                 mapAsked.incrementAndGet()
+                mapTimes = request.url.queryParameter("time")
                 val steps = (-12..0).joinToString(",") { """{"properties":{"GRAY_INDEX":0.5,"TIME":"${Instant.ofEpochMilli(end + it * 5 * min)}"}}""" }
                 return MockResponse.Builder().code(200).body("""{"features":[$steps]}""").build()
             }
@@ -122,18 +125,27 @@ class RyOverPlaceTest {
         assertNull(RyStep.read(ByteArray(4_096)))
     }
 
-    /** The steps that start in the 65 minutes before the look, each keyed by its start: the file that ends at 13:05 is the step of 13:00. */
+    /** The steps that end in the 65 minutes before the look, each keyed by its end: the file named 13:05 is the step of 13:05. */
     @Test fun theMeasuredStepsOverAPlaceAreReadFromTheFiles() = runBlocking {
         put((0..13).map { end - it * 5 * min })
         val (wet, dry, none) = places()
         val steps = RyOverPlace.measured(files.http, wet.first, wet.second, now - 65 * min, now)!!
-        assertEquals((0..11).map { end - 5 * min - it * 5 * min }.sorted(), steps.keys.sorted())
+        assertEquals((0..12).map { end - it * 5 * min }.sorted(), steps.keys.sorted())
         assertTrue(mmAt(wet)!! >= 0.01)
         for (mm in steps.values) assertEquals(mmAt(wet)!!, mm, 0.0)
         assertTrue(RyOverPlace.measured(files.http, dry.first, dry.second, now - 65 * min, now)!!.values.all { it == 0.0 })
         assertEquals("no radar reaches there: no step", emptyMap<Long, Double>(), RyOverPlace.measured(files.http, none.first, none.second, now - 65 * min, now))
-        assertEquals("each file once for all three places: ${files.asked}", 12, files.asked.size)
+        assertEquals("each file once for all three places: ${files.asked}", 13, files.asked.size)
         assertTrue(files.asked.none { it == "map" })
+    }
+
+    /** The file named 13:05 and the map service's step of 13:00 are the same 5 minutes: both are kept under 13:05. */
+    @Test fun theFileAndTheMapServiceNameAStepAlike() = runBlocking {
+        put(listOf(end))
+        val (wet, _, _) = places()
+        assertEquals(setOf(end), RyOverPlace.measured(files.http, wet.first, wet.second, now - 4 * min, now)!!.keys)
+        val answer = """{"features":[{"properties":{"GRAY_INDEX":0.5,"TIME":"2026-12-07T13:00:00Z"}}]}"""
+        assertEquals(mapOf(end to 0.5), SpotSource.steps(dev.nimbus.weather.data.remote.JsonCodec.parseToJsonElement(answer)))
     }
 
     /** The newest file is not there yet: the steps up to the one before. Neither of the two newest: the files tell nothing. */
@@ -141,7 +153,7 @@ class RyOverPlaceTest {
         val (wet, _, _) = places()
         put((1..13).map { end - it * 5 * min })
         val steps = RyOverPlace.measured(files.http, wet.first, wet.second, now - 65 * min, now)!!
-        assertEquals(end - 10 * min, steps.keys.max())
+        assertEquals(end - 5 * min, steps.keys.max())
         RyOverPlace.reset()
         files.archives.clear()
         put((2..13).map { end - it * 5 * min })
@@ -170,9 +182,9 @@ class RyOverPlaceTest {
 
     /** What falls now comes out of the files: the map service is not asked for it. */
     @Test fun whatFallsNowComesOutOfTheFiles() = runBlocking {
-        val radar = spot((0..12).associate { end - 5 * min - it * 5 * min to 0.25 }).radarNow(52.37, 9.73, now)!!
+        val radar = spot((0..12).associate { end - it * 5 * min to 0.25 }).radarNow(52.37, 9.73, now)!!
         assertEquals(0, mapAsked.get())
-        assertEquals(end - 5 * min, radar.time)
+        assertEquals(end, radar.time)
         assertEquals(3.0, radar.mmPerHour, 0.0)
     }
 
@@ -181,6 +193,10 @@ class RyOverPlaceTest {
         val radar = spot(null).radarNow(52.37, 9.73, now)!!
         assertEquals(1, mapAsked.get())
         assertEquals(6.0, radar.mmPerHour, 0.0)
+        // the scans asked for reach to the look: the newest one's 5 minutes end after it
+        assertEquals("${Instant.ofEpochMilli(now - 70 * min)}/${Instant.ofEpochMilli(now)}", mapTimes)
+        assertEquals(end + 5 * min, radar.time)
+        assertEquals(radar, dev.nimbus.weather.data.repo.NowWeather.radarValid(radar, now))
         assertEquals(6.0, spot(null, fails = true).radarNow(52.37, 9.73, now)!!.mmPerHour, 0.0)
         assertEquals(2, mapAsked.get())
     }

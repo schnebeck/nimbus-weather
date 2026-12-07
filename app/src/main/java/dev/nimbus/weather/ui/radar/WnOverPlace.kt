@@ -35,7 +35,8 @@ internal object WnOverPlace {
 
     /**
      * The nowcast over [lat]/[lon]: the time of the newest analysis and the mm of each 5 minutes
-     * by their ends, from the analysis on; null outside the grid, where no radar reaches, or
+     * by their ends, from the analysis on - a step's 5 minutes begin at the time it is named by
+     * ([SpotSource.SCAN_TO_END_MS]); null outside the grid, where no radar reaches, or
      * without the files. A failing connection is an exception.
      */
     suspend fun nowcast(http: OkHttpClient, lat: Double, lon: Double): Pair<Long?, Map<Long, Double>>? {
@@ -48,7 +49,7 @@ internal object WnOverPlace {
         val steps = HashMap<Long, Double>()
         for (frame in ahead + RadarFrame(issue, false, null, null)) {
             val dbz = DwdFiles.step(http, frame)?.dbz(cell) ?: continue
-            steps[frame.time] = SpotSource.stepMm(dbz)
+            steps[frame.time + SpotSource.SCAN_TO_END_MS] = SpotSource.stepMm(dbz)
         }
         return if (steps.isEmpty()) null else issue to steps
     }

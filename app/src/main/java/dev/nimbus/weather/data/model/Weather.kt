@@ -237,7 +237,8 @@ data class WeatherData(
 /**
  * The radar over the place: [mmPerHour] from its 5-minute steps up to [time] (RY, measured);
  * [steps]: mm in each 5 minutes by their ends – measured up to [time], the nowcast after it
- * (WN, computed from the analysis at [issue]). [source]: whose radar – the KNMI's where the DWD's
+ * (WN, computed from the analysis at [issue]). A step's 5 minutes begin with the scan it stands
+ * for, so [time] is at most 5 minutes after the moment of the load. [source]: whose radar – the KNMI's where the DWD's
  * has no data over the place.
  */
 @Serializable

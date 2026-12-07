@@ -42,7 +42,7 @@ class SpotSourceTest {
 
     @Test fun theRadarsHoursAtThePlace() {
         val rw = SpotSource.series(Fixtures.json("radolan_rw_kiel.json"))
-        val ry = SpotSource.series(Fixtures.json("radolan_ry_kiel.json"))
+        val ry = SpotSource.steps(Fixtures.json("radolan_ry_kiel.json"))
         // RW every 10 minutes, a moving hourly sum: 15:10 had 1.4 mm in its hour
         assertEquals(1.4, rw.getValue(at("2026-10-06T15:10:00Z")), 1e-6)
         val hours = SpotSource.hourly(rw, ry)
@@ -51,8 +51,8 @@ class SpotSourceTest {
         assertEquals(0.0, hours.getValue(at("2026-10-06T16:00:00Z")), 1e-6)
         // 18:00: RW's adjusted 0.1 mm, not RY's 0.42
         assertEquals(0.1, hours.getValue(at("2026-10-06T18:00:00Z")), 1e-6)
-        // 19:00, not in RW yet: RY's twelve 5-minute steps
-        assertEquals(0.03, hours.getValue(at("2026-10-06T19:00:00Z")), 1e-6)
+        // 19:00, not in RW yet: RY's twelve 5-minute steps, the scans from 18:00 to 18:55
+        assertEquals(0.06, hours.getValue(at("2026-10-06T19:00:00Z")), 1e-6)
         // 20:00 is not over: no value
         assertTrue(at("2026-10-06T20:00:00Z") !in hours)
         // only full hours
@@ -94,7 +94,11 @@ class SpotSourceTest {
         assertTrue(sun.values.all { it in 0.0..60.0 })
     }
 
-    /** One request each: RW at the full hours of the time asked for (a list), RY over the last hours – a time series at the place. */
+    /**
+     * One request each: RW at the full hours of the time asked for (a list), RY over the last
+     * hours – a time series at the place. The hour to 19:00 is made of the scans from 18:00 to
+     * 18:55: 0.03 + 0.01 + 0.01 + 0.01 mm.
+     */
     @Test fun oneRequestPerProduct() = runBlocking {
         val asked = java.util.Collections.synchronizedList(mutableListOf<okhttp3.HttpUrl>())
         val server = MockWebServer()
@@ -110,13 +114,13 @@ class SpotSourceTest {
         try {
             val spot = SpotSource(OkHttpClient(), wms = server.url("/wms").toString())
             val hours = spot.radarPrecipitation(54.338, 10.538, at("2026-10-06T14:00:00Z"), at("2026-10-06T19:25:00Z"))
-            assertEquals(0.03, hours.getValue(at("2026-10-06T19:00:00Z")), 1e-6)
+            assertEquals(0.06, hours.getValue(at("2026-10-06T19:00:00Z")), 1e-6)
             assertEquals(2, asked.size)
             val rw = asked.first { it.queryParameter("layers") == "dwd:RADOLAN-RW" }
             assertEquals((14..19).joinToString(",") { "2026-10-06T%02d:00:00Z".format(it) }, rw.queryParameter("time"))
             assertEquals("GetFeatureInfo", rw.queryParameter("request"))
             val ry = asked.first { it.queryParameter("layers") == "dwd:RADOLAN-RY" }
-            assertEquals("2026-10-06T16:25:00Z/2026-10-06T19:25:00Z", ry.queryParameter("time"))
+            assertEquals("2026-10-06T16:20:00Z/2026-10-06T19:20:00Z", ry.queryParameter("time"))
         } finally { server.close() }
     }
 }

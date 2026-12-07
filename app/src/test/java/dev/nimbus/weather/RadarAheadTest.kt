@@ -75,16 +75,20 @@ class RadarAheadTest {
         assertEquals(27.3, SpotSource.rate(46.0), 0.3)
     }
 
-    /** The answer as the DWD gives it (recorded at Groß Düngen, 14 Oct 2026, dry), and with rain. */
+    /**
+     * The answer as the DWD gives it (recorded at Groß Düngen, 14 Oct 2026, dry), and with rain:
+     * the step named 05:25 stands for the 5 minutes from then on and is kept under their end.
+     */
     @Test fun theNowcastIsRead() {
         fun feature(time: String, dbz: Double) =
             """{"type":"Feature","geometry":null,"properties":{"WN_ANALYSIS":$dbz,"TIME":"$time","REFERENCE_TIME":"2026-10-14T05:20:00Z"}}"""
         val json = """{"type":"FeatureCollection","features":[${feature("2026-10-14T05:25:00Z", -64.0029296875)},${feature("2026-10-14T05:30:00Z", 23.0)}]}"""
         val (issue, steps) = SpotSource.nowcast(JsonCodec.parseToJsonElement(json))!!
         assertEquals(Instant.parse("2026-10-14T05:20:00Z").toEpochMilli(), issue)
-        assertEquals(0.0, steps.getValue(Instant.parse("2026-10-14T05:25:00Z").toEpochMilli()), 0.0)
+        assertEquals(setOf("2026-10-14T05:30:00Z", "2026-10-14T05:35:00Z").map { Instant.parse(it).toEpochMilli() }.toSet(), steps.keys)
+        assertEquals(0.0, steps.getValue(Instant.parse("2026-10-14T05:30:00Z").toEpochMilli()), 0.0)
         // 1 mm/h for 5 minutes
-        assertEquals(1.0 / 12, steps.getValue(Instant.parse("2026-10-14T05:30:00Z").toEpochMilli()), 0.001)
+        assertEquals(1.0 / 12, steps.getValue(Instant.parse("2026-10-14T05:35:00Z").toEpochMilli()), 0.001)
         assertNull(SpotSource.nowcast(JsonCodec.parseToJsonElement("""{"type":"FeatureCollection","features":[]}""")))
     }
 

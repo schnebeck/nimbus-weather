@@ -34,8 +34,8 @@ import java.time.format.DateTimeFormatter
  * by the end of its 5 minutes and there some 20 seconds after it. The server hands out stored
  * files; the files fetched last are kept, so the places of a load and the next loads share them.
  *
- * A step is keyed by the start of its 5 minutes - the time of its scan, which is the time the
- * map service gives the same step and the nowcast its analysis.
+ * A step is keyed by the end of its 5 minutes, the time in its file's name; the scan it stands
+ * for was made at their start.
  */
 internal object RyOverPlace {
     @Volatile var base = "https://opendata.dwd.de/weather/radar/radolan/ry"
@@ -53,8 +53,8 @@ internal object RyOverPlace {
     fun url(end: Long): String = "$base/raa01-ry_10000-${stamp.format(Instant.ofEpochMilli(end))}-dwd---bin.hdf5"
 
     /**
-     * The measured steps over [lat]/[lon] that start from [from] to [to] (now): the mm of each 5
-     * minutes by their starts, a step without data over the place left out. Null outside the
+     * The measured steps over [lat]/[lon] that end from [from] to [to] (now): the mm of each 5
+     * minutes by their ends, a step without data over the place left out. Null outside the
      * grid, and where neither of the two newest files is there - the files lag, or the server
      * has none. A failing connection is an exception.
      */
@@ -63,7 +63,7 @@ internal object RyOverPlace {
         if (col < 0 || row < 0 || col >= DwdProjection.COLS || row >= DwdProjection.ROWS) return null
         val cell = row.toInt() * DwdProjection.COLS + col.toInt()
         val newest = to / STEP_MS * STEP_MS
-        val ends = generateSequence(newest) { it - STEP_MS }.takeWhile { it - STEP_MS >= from }.toList()
+        val ends = generateSequence(newest) { it - STEP_MS }.takeWhile { it >= from }.toList()
         val read = coroutineScope {
             ends.map { end -> async { end to file(http, end)?.let { f -> withContext(RadarDecode.decoding) { RyStep.read(f) } } } }.awaitAll()
         }
@@ -71,7 +71,7 @@ internal object RyOverPlace {
         val steps = HashMap<Long, Double>()
         for ((end, step) in read) {
             val mm = step?.mm(cell) ?: continue
-            steps[end - STEP_MS] = mm
+            steps[end] = mm
         }
         return steps
     }

@@ -24,14 +24,14 @@ package dev.nimbus.weather.data.remote
  */
 interface RadarFiles {
     /**
-     * The nowcast: the time of its analysis and the mm of each 5 minutes by their times, as
+     * The nowcast: the time of its analysis and the mm of each 5 minutes by their ends, as
      * [SpotSource.nowcast] reads them from the map service's answer; null: none there.
      */
     suspend fun nowcast(lat: Double, lon: Double): Pair<Long?, Map<Long, Double>>?
 
     /**
-     * The measured 5-minute steps (RY, mm) from [from] to [to], by the times the map service
-     * gives them ([SpotSource.series]); empty: no radar reaches the place; null: none there.
+     * The measured 5-minute steps (RY, mm) that end from [from] to [to], by their ends
+     * ([SpotSource.steps]); empty: no radar reaches the place; null: none there.
      */
     suspend fun measured(lat: Double, lon: Double, from: Long, to: Long): Map<Long, Double>?
 }

@@ -51,7 +51,7 @@ class ShowerOverThePlaceTest {
     private val q = 15 * min
     private val h = 60 * min
 
-    /** The radar map's steps over Groß Düngen, 15:55–19:30 local (13:55–17:30 UTC): time → mm/h. */
+    /** The radar map's steps over Groß Düngen, scanned 15:55–19:30 local (13:55–17:30 UTC): the end of each step's 5 minutes → mm/h. */
     private val steps = SpotSource.analysis(Fixtures.json("radar_wn_gross_duengen.json"))
 
     /** The steps as the radar tells them ahead: mm in each 5 minutes. */
@@ -65,10 +65,11 @@ class ShowerOverThePlaceTest {
     /** The analysis' answer is read as rates; each hour with all its twelve steps gets its strongest. */
     @Test fun theRadarMapsStepsAreRead() {
         assertEquals(44, steps.size)
-        assertEquals(0.29, steps.getValue(at("2026-10-22T14:05:00Z")), 1e-9)   // 14.4 dBZ
-        assertEquals(0.0, steps.getValue(at("2026-10-22T14:10:00Z")), 1e-9)    // −2.7 dBZ: no echo
+        // the scan of 14:05 (14.4 dBZ) is the 5 minutes to 14:10, the one of 14:10 (−2.7 dBZ: no echo) those to 14:15
+        assertEquals(0.29, steps.getValue(at("2026-10-22T14:10:00Z")), 1e-9)
+        assertEquals(0.0, steps.getValue(at("2026-10-22T14:15:00Z")), 1e-9)
         val hours = SpotSource.hourEchoes(steps)
-        // the hour ending 16:00 local has only two of its steps: not known
+        // the hour ending 16:00 local has only one of its steps: not known
         assertEquals(listOf("15:00", "16:00", "17:00"), hours.keys.sorted().map(::utc))
         assertEquals(0.29, hours.getValue(at("2026-10-22T15:00:00Z")), 1e-9)
         assertEquals(0.41, hours.getValue(at("2026-10-22T16:00:00Z")), 1e-9)
@@ -76,15 +77,15 @@ class ShowerOverThePlaceTest {
     }
 
     /**
-     * Showers of five minutes: by the quarter hours' sums one quarter hour was wet (17:15–17:30),
-     * by their steps five were – and four with an echo too weak to be sure are perhaps drizzle.
+     * Showers of five minutes: by the quarter hours' sums one quarter hour was wet (17:30–17:45),
+     * by their steps five were – and three with an echo too weak to be sure are perhaps drizzle.
      */
     @Test fun aShowerOfFiveMinutesCounts() {
         val quarters = RadarAhead.minutely(model, radar(at("2026-10-22T13:55:00Z")), at("2026-10-22T14:00:00Z"))
         val told = quarters.filter { it.peak != null }
-        assertEquals(listOf("15:30"), told.filter { it.precipitation >= Insights.RAIN_THRESHOLD_MM_15 }.map { utc(it.time) })
+        assertEquals(listOf("15:45"), told.filter { it.precipitation >= Insights.RAIN_THRESHOLD_MM_15 }.map { utc(it.time) })
         assertEquals(listOf("14:15", "15:30", "15:45", "16:30", "17:30"), told.filter(Insights::wet).map { utc(it.time) })
-        assertEquals(listOf("14:45", "15:15", "16:00", "16:15"), told.filter(Insights::possible).map { utc(it.time) })
+        assertEquals(listOf("15:00", "15:15", "16:15"), told.filter(Insights::possible).map { utc(it.time) })
     }
 
     /** At 16:00 the walk of 40 minutes is warned of: light rain from about 16:15 – not "no precipitation". */

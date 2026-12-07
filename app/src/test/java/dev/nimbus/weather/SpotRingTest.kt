@@ -129,7 +129,8 @@ class SpotRingTest {
         source().load(52.3759, 9.732, "icon_seamless", inGermany = true, now = start + 2 * hour)
         assertEquals(mapOf("RADOLAN-RW" to 1, "RADOLAN-RY" to 1, "Radar_wn-analysis_1x1km_ger" to 1), layers())
         assertEquals("2026-11-24T11:00:00Z,2026-11-24T12:00:00Z", asked.first { "RW" in it.first }.second)
-        assertEquals("2026-11-24T10:05:00Z/2026-11-24T12:00:00Z", asked.first { "analysis" in it.first }.second)
+        // the hours to 11:00 and 12:00 are made of the scans from 10:00 to 11:55
+        assertEquals("2026-11-24T10:00:00Z/2026-11-24T11:55:00Z", asked.first { "analysis" in it.first }.second)
     }
 
     /** Another place has its own hours. */
@@ -152,7 +153,7 @@ class SpotRingTest {
         delay(3_000)
         val stretches = asked.filter { "analysis" in it.first }.map { it.second }
         assertEquals(13, stretches.size)
-        assertTrue(stretches.take(2).any { it.endsWith("/2026-11-24T10:20:00Z") })
+        assertTrue(stretches.take(2).any { it.endsWith("/2026-11-24T10:15:00Z") })
         delayMs = 0
         asked.clear()
         val second = source().load(52.3759, 9.732, "icon_seamless", inGermany = true, now = start + 60_000L)

@@ -212,3 +212,9 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = "app/src/test/resources/fixtures/satellite_*.json"
 SPDX-FileCopyrightText = ["Weather data by Open-Meteo.com", "Deutscher Wetterdienst (DWD), from EUMETSAT satellite data"]
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# Satellite pictures around a place (Meteosat MTG, GeoColour), as EUMETView gives them, recorded
+[[annotations]]
+path = "app/src/test/resources/fixtures/eumetsat_*.jpg"
+SPDX-FileCopyrightText = "Contains modified EUMETSAT Meteosat data 2026, via EUMETView (view.eumetsat.int)"
+SPDX-License-Identifier = "CC-BY-4.0"

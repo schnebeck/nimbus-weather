@@ -24,6 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
@@ -31,7 +33,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Draws the pictures between two satellite pictures with the clouds moved ([CloudBetween]). A pair
  * of pictures is prepared off the main thread - their pixels, as coarse as the device's budget for
  * a picture asks ([MotionChoice.budget]), and the clouds' motion from one to the other
- * ([CloudMotion]) -, the pair after the shown one ahead of its turn. While a pair shows,
+ * ([CloudMotion]) -, the pair after the shown one ahead of its turn. A motion that is not
+ * believed ([CloudTrust]) moves nothing: that pair's pictures are blended. While a pair shows,
  * every beat asks for its picture; a worker draws the latest one asked for and hands it to [show]
  * on the main thread. Whether a pair is moved at all decides [MotionChoice].
  */
@@ -56,6 +59,9 @@ internal class SatelliteBetween(
     /** The motion of the pairs: small, a loop's worth of them stays. */
     private val drifts = LruCache<String, Drift>(64)
     private val preparing = ConcurrentHashMap.newKeySet<String>()
+    private val trust = CloudTrust()
+    /** The pairs are prepared one after the other, as they were asked for: each knows what the one before found. */
+    private val inTurn = Mutex()
     private val asked = Channel<Ask>(Channel.CONFLATED)
     private var worker: Job? = null
     /** The pair whose pictures go on the map; null while the pictures are blended in place. */
@@ -115,15 +121,28 @@ internal class SatelliteBetween(
         if (drifts.get(pair) != null && pixels.get("$keyA/$by") != null && pixels.get("$keyB/$by") != null) return true
         if (preparing.add(pair)) scope.launch {
             withContext(Dispatchers.Default) {
-                val w = CloudBetween.side(g.w, by)
-                val h = CloudBetween.side(g.h, by)
-                val pa = pixelsOf("$keyA/$by", a, w, h)
-                val pb = pixelsOf("$keyB/$by", b, w, h)
-                if (drifts.get(pair) == null) drifts.put(pair, Drift(w, h, CloudMotion.motion(pa, pb, w, h, maxShift(g, stepMs) / by)))
+                inTurn.withLock {
+                    val w = CloudBetween.side(g.w, by)
+                    val h = CloudBetween.side(g.h, by)
+                    val pa = pixelsOf("$keyA/$by", a, w, h)
+                    val pb = pixelsOf("$keyB/$by", b, w, h)
+                    if (drifts.get(pair) == null) drifts.put(pair, drift(g, by, stepMs, keyA, keyB, pa, pb, w, h))
+                }
             }
             preparing.remove(pair)
         }
         return false
+    }
+
+    /**
+     * What moves the pair from [pa] to [pb] ([w] x [h], [by] times coarser than the area [g]): the
+     * motion the two show where it is believed - the pair before is known by the picture it ended
+     * with and the distance in time -, and the change of the day's light between them.
+     */
+    private fun drift(g: FieldGeo, by: Int, stepMs: Long, keyA: String, keyB: String, pa: IntArray, pb: IntArray, w: Int, h: Int): Drift {
+        val found = CloudMotion.found(pa, pb, w, h, maxShift(g, stepMs) / by)
+        val flow = trust.motion("$keyA/$by/$stepMs", "$keyB/$by/$stepMs", found)
+        return Drift(w, h, flow, CloudLight(pa, pb, w, h, CloudLight.window(g.pxKm * by)))
     }
 
     /** The picture's pixels at [w] x [h]: its own, or the means over the pixels each of them covers. */

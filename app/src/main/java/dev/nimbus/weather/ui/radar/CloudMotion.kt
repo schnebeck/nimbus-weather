@@ -24,26 +24,34 @@ import kotlin.math.min
 
 /** How the clouds move between two satellite pictures - pure computations, unit tested. */
 internal object CloudMotion {
+    /** The clouds' motion from [a] to [b] as the two pictures alone say it ([found]). */
+    fun motion(a: IntArray, b: IntArray, w: Int, h: Int, maxShift: Float): Flow = found(a, b, w, h, maxShift).flow
+
     /**
      * Motion from the picture [a] to the picture [b] (ARGB, [w] x [h]) by block matching on a
-     * coarse copy of their brightness: for every block the shift at which [b] differs least from
-     * [a] - the mean difference over the part of the block the shift leaves inside the picture -,
-     * refined below a coarse pixel. A block counts by how much of its change the shift explains:
-     * one that looks the same shifted or not (still ground, an even cloud deck) counts nothing and
-     * takes the motion around it. Nor does a shift count that leads to a place which looks the
-     * same in both pictures - what is there was there before and has not come from the block: a
-     * cloud that forms is not the ground gone elsewhere. Where the shifts explain next to nothing
-     * of all that changed, nothing is taken to move - the few blocks that count then are chance.
-     * Outliers are dropped and the field is smoothed as for the rain ([RadarMotion.settled]).
+     * coarse copy of their structure ([CloudStructure] - the light of the day changes no match):
+     * for every block the shift at which [b] differs least from [a] - the mean difference over
+     * the part of the block the shift leaves inside the picture -, refined below a coarse pixel.
+     * A block counts by how much of its change the shift explains: one that looks the same
+     * shifted or not (still ground, an even cloud deck) counts nothing and takes the motion around
+     * it. Nor does a shift count that leads to a place which looks the same in both pictures -
+     * what is there was there before and has not come from the block: a cloud that forms is not
+     * the ground gone elsewhere. Nor one at the rim of the search: with nothing worse beyond it,
+     * it is not the lowest difference but the nearest to something out of reach. Where the shifts
+     * explain next to nothing of all that changed, nothing is taken to move - the few blocks that
+     * count then are chance. Outliers are dropped and the field is smoothed as for the rain
+     * ([RadarMotion.settled]); how much of what the blocks said is left then tells how far they
+     * agree ([Found.agreed]). The motion reaches no farther than the blocks that found it
+     * ([within]).
      * [maxShift]: the largest motion to look for, in picture pixels - the coarse copy is coarse
      * enough that [MAX_REACH] of its pixels reach that far.
      */
-    fun motion(a: IntArray, b: IntArray, w: Int, h: Int, maxShift: Float): Flow {
+    fun found(a: IntArray, b: IntArray, w: Int, h: Int, maxShift: Float): Found {
         val f = max(1, max(ceil(max(w, h) / COARSE_SIDE).toInt(), ceil(maxShift / MAX_REACH).toInt()))
         val cw = (w + f - 1) / f
         val ch = (h + f - 1) / f
-        val ca = brightness(a, w, h, f, cw, ch)
-        val cb = brightness(b, w, h, f, cw, ch)
+        val ca = CloudStructure.of(a, w, h, f, cw, ch, BLOCK / 2)
+        val cb = CloudStructure.of(b, w, h, f, cw, ch, BLOCK / 2)
         val r = ceil(maxShift / f).toInt().coerceIn(2, MAX_REACH)
         val gw = max(1, (cw - BLOCK) / STRIDE + 1)
         val gh = max(1, (ch - BLOCK) / STRIDE + 1)
@@ -53,6 +61,7 @@ internal object CloudMotion {
         val side = 2 * r + 1
         val differences = FloatArray(side * side)
         var changed = 0f
+        var said = 0f
         for (gy in 0 until gh) for (gx in 0 until gw) {
             val x0 = gx * STRIDE
             val y0 = gy * STRIDE
@@ -75,12 +84,36 @@ internal object CloudMotion {
             v[i] = (bdy + below(at(bdx, bdy - 1), at(bdx, bdy + 1), best)) * f
             // what the shift explains: no more than changed here, and no more than changed where it leads to
             val there = difference(ca, cb, cw, ch, x0 + bdx, y0 + bdy, x1 + bdx, y1 + bdy, 0, 0)
-            wt[i] = max(min(at(0, 0), there) - best, 0f)
+            val explains = max(min(at(0, 0), there) - best, 0f)
+            val lowest = max(max(at(bdx - 1, bdy), at(bdx + 1, bdy)), max(at(bdx, bdy - 1), at(bdx, bdy + 1))) < NONE
+            wt[i] = if (lowest) explains else 0f
+            said += explains
             changed += at(0, 0)
         }
-        if (wt.sum() < changed * EXPLAINED) return Flow.still()
+        if (wt.sum() < changed * EXPLAINED) return Found(Flow.still(), 0f, 0)
         val (cu, cv) = RadarMotion.settled(u, v, wt, gw, gh, tolerance = 2.5f * f)
-        return Flow(gw, gh, BLOCK / 2f * f, BLOCK / 2f * f, (STRIDE * f).toFloat(), cu, cv)
+        within(cu, cv, wt, gw, gh)
+        val agreed = if (said > 0f) wt.sum() / said else 0f
+        return Found(Flow(gw, gh, BLOCK / 2f * f, BLOCK / 2f * f, (STRIDE * f).toFloat(), cu, cv), agreed, wt.count { it > 0f })
+    }
+
+    /**
+     * The motion ([u], [v]) reaches only as far as the blocks that found it (those left with a
+     * weight in [wt]): up to [NEAR] blocks from one of them a block moves as the field says, one
+     * block farther half as much, beyond that not at all. The inside of an even cloud deck needs
+     * no motion - it looks the same moved or not -, and what lies far from every block that found
+     * a motion, other weather in a view of half a continent, does not move as they do.
+     */
+    private fun within(u: FloatArray, v: FloatArray, wt: FloatArray, gw: Int, gh: Int) {
+        for (gy in 0 until gh) for (gx in 0 until gw) {
+            var nearest = NEAR + 2
+            for (yy in max(0, gy - NEAR - 1)..min(gh - 1, gy + NEAR + 1)) for (xx in max(0, gx - NEAR - 1)..min(gw - 1, gx + NEAR + 1)) {
+                if (wt[yy * gw + xx] > 0f) nearest = min(nearest, max(abs(yy - gy), abs(xx - gx)))
+            }
+            val share = if (nearest <= NEAR) 1f else if (nearest == NEAR + 1) 0.5f else 0f
+            u[gy * gw + gx] *= share
+            v[gy * gw + gx] *= share
+        }
     }
 
     /**
@@ -119,22 +152,6 @@ internal object CloudMotion {
         return sum / n
     }
 
-    /** The picture's brightness (0..255) averaged over [f] x [f] pixels. */
-    private fun brightness(px: IntArray, w: Int, h: Int, f: Int, cw: Int, ch: Int): FloatArray {
-        val out = FloatArray(cw * ch)
-        val count = IntArray(cw * ch)
-        for (y in 0 until h) {
-            val row = (y / f) * cw
-            for (x in 0 until w) {
-                val c = px[y * w + x]
-                out[row + x / f] += ((c shr 16 and 0xFF) * 77 + (c shr 8 and 0xFF) * 150 + (c and 0xFF) * 29) / 256f
-                count[row + x / f]++
-            }
-        }
-        for (i in out.indices) out[i] /= max(count[i], 1)
-        return out
-    }
-
     /** The coarse copy's longer side, in pixels, at most. */
     private const val COARSE_SIDE = 128.0
     /** The widest search, in coarse pixels each way. */
@@ -143,6 +160,8 @@ internal object CloudMotion {
     private const val BLOCK = 12
     private const val STRIDE = 6
     private const val STILL_BIAS = 0.002f
+    /** A motion holds this many blocks around a block that found it. */
+    private const val NEAR = 2
     /** The shifts must explain at least this share of all that changed, else nothing is taken to move. */
     private const val EXPLAINED = 0.05f
     private const val NONE = Float.MAX_VALUE

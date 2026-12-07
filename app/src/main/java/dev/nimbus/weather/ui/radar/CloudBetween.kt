@@ -24,13 +24,15 @@ import kotlin.math.sqrt
 
 /**
  * The clouds' motion from one picture ([w] x [h]) to the next at the nodes of a lattice [CELL]
- * pixels apart (pixels per step, taken from [flow]); between the nodes it is weighed.
+ * pixels apart (pixels per step, taken from [flow]), and there the change of the day's [light]
+ * between the two (none where it is not given); between the nodes both are weighed.
  */
-internal class Drift(val w: Int, val h: Int, flow: Flow) {
+internal class Drift(val w: Int, val h: Int, flow: Flow, light: CloudLight? = null) {
     val cols = (w - 1) / CELL + 2
     val rows = (h - 1) / CELL + 2
     val u = FloatArray(cols * rows)
     val v = FloatArray(cols * rows)
+    val l = FloatArray(cols * rows)
 
     init {
         val at = FloatArray(2)
@@ -38,6 +40,7 @@ internal class Drift(val w: Int, val h: Int, flow: Flow) {
             flow.at((col * CELL).toFloat(), (row * CELL).toFloat(), at)
             u[row * cols + col] = at[0]
             v[row * cols + col] = at[1]
+            if (light != null) l[row * cols + col] = light.at(col * CELL, row * CELL)
         }
     }
 
@@ -54,6 +57,8 @@ internal class Drift(val w: Int, val h: Int, flow: Flow) {
  * explains the pixel: where the two pictures agree in place (still ground, the lights of a town)
  * the pixel stays as it is; where they differ in place but agree along the motion (a cloud that
  * moved) it moves; where neither holds (a cloud that formed or dissolved) it is half of each.
+ * Two pixels agree when they differ by no more than the day's light changed between the pictures
+ * ([Drift.l]): at dawn the ground grows brighter and stays where it is all the same.
  */
 internal object CloudBetween {
     /**
@@ -76,12 +81,14 @@ internal object CloudBetween {
         val still = w < 2 || d.h < 2
         val rowU = FloatArray(d.cols)
         val rowV = FloatArray(d.cols)
+        val rowL = FloatArray(d.cols)
         for (y in from until until) {
             val above = y / Drift.CELL * d.cols
             val fy = y % Drift.CELL / Drift.CELL.toFloat()
             for (c in 0 until d.cols) {
                 rowU[c] = d.u[above + c] + (d.u[above + d.cols + c] - d.u[above + c]) * fy
                 rowV[c] = d.v[above + c] + (d.v[above + d.cols + c] - d.v[above + c]) * fy
+                rowL[c] = d.l[above + c] + (d.l[above + d.cols + c] - d.l[above + c]) * fy
             }
             var i = y * w
             for (x in 0 until w) {
@@ -90,9 +97,10 @@ internal object CloudBetween {
                 val u = rowU[c] + (rowU[c + 1] - rowU[c]) * fx
                 val v = rowV[c] + (rowV[c + 1] - rowV[c]) * fx
                 val inPlace = mix(a[i], b[i], share)
-                val change = apart(a[i], b[i])
+                val light = (rowL[c] + (rowL[c + 1] - rowL[c]) * fx).toInt()
+                val change = apart(a[i], b[i], light)
                 val rests = still || change <= SAME || abs(u) + abs(v) < AT_REST
-                val pixel = if (rests) inPlace else moved(a, b, d, change, x - t * u, y - t * v, x + (1 - t) * u, y + (1 - t) * v, share, inPlace)
+                val pixel = if (rests) inPlace else moved(a, b, d, change, light, x - t * u, y - t * v, x + (1 - t) * u, y + (1 - t) * v, share, inPlace)
                 out[i] = OPAQUE or pixel
                 i++
             }
@@ -102,16 +110,16 @@ internal object CloudBetween {
     /**
      * A pixel with the clouds moved: [a] at ([ax], [ay]) and [b] at ([bx], [by]) weighed by
      * [share], mixed with the pixel blended in place ([inPlace]) by how much better the motion
-     * explains the pixel's [change] in place. Blended in place where the motion leads out of the
-     * picture.
+     * explains the pixel's [change] in place, the change of the [light] taken out of both.
+     * Blended in place where the motion leads out of the picture.
      */
-    private fun moved(a: IntArray, b: IntArray, d: Drift, change: Int, ax: Float, ay: Float, bx: Float, by: Float, share: Int, inPlace: Int): Int {
+    private fun moved(a: IntArray, b: IntArray, d: Drift, change: Int, light: Int, ax: Float, ay: Float, bx: Float, by: Float, share: Int, inPlace: Int): Int {
         val maxX = (d.w - 1).toFloat()
         val maxY = (d.h - 1).toFloat()
         if (ax < 0f || ay < 0f || bx < 0f || by < 0f || ax > maxX || ay > maxY || bx > maxX || by > maxY) return inPlace
         val from = sample(a, d.w, d.h, ax, ay)
         val to = sample(b, d.w, d.h, bx, by)
-        val left = apart(from, to)
+        val left = apart(from, to, light)
         val counts = 256 * change * change / (change * change + left * left + DOUBT * DOUBT)
         return mix(inPlace, mix(from, to, share), counts)
     }
@@ -133,9 +141,9 @@ internal object CloudBetween {
         return redBlue or green
     }
 
-    /** How far two colours are apart: the sum of the differences of red, green and blue. */
-    private fun apart(c0: Int, c1: Int): Int =
-        abs((c0 shr 16 and 0xFF) - (c1 shr 16 and 0xFF)) + abs((c0 shr 8 and 0xFF) - (c1 shr 8 and 0xFF)) + abs((c0 and 0xFF) - (c1 and 0xFF))
+    /** How far the colour [c1] is from the colour [c0] made brighter by [light]: the sum of the differences of red, green and blue. */
+    private fun apart(c0: Int, c1: Int, light: Int): Int =
+        abs((c1 shr 16 and 0xFF) - (c0 shr 16 and 0xFF) - light) + abs((c1 shr 8 and 0xFF) - (c0 shr 8 and 0xFF) - light) + abs((c1 and 0xFF) - (c0 and 0xFF) - light)
 
     private const val OPAQUE = 0xFF shl 24
     /** A motion below this (pixels per step) moves nothing to see. */

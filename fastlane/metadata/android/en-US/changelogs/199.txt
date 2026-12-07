@@ -1,0 +1,3 @@
+• Radar over the place (measurement and nowcast) comes from the DWD's radar files: hours, days and precipitation turn green even when the DWD's map service does not answer
+• A card's dot is green only when all it shows is there: after switching the place, days, precipitation and pressure wait for today's readings, the radar preview for its newest picture
+• Widget: “Outlook to 11:00: no precipitation” – the time is where the outlook ends

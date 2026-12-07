@@ -1,0 +1,3 @@
+• Radar über dem Ort (Messung und Vorhersage) kommt aus den Radardateien des DWD: Stunden, Tage und Niederschlag werden grün, auch wenn der Kartendienst des DWD nicht antwortet
+• Der Punkt einer Kachel ist erst grün, wenn alles da ist, was sie zeigt: nach dem Wechsel des Orts warten Tage, Niederschlag und Luftdruck auf die Messwerte von heute, die Radar-Vorschau auf ihr neuestes Bild
+• Widget: „Ausblick bis 11:00: kein Niederschlag“ – die Uhrzeit ist das Ende des Ausblicks

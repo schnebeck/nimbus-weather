@@ -836,8 +836,8 @@
     <string name="widget_label">Uhr &amp; Wetter</string>
     <string name="widget_description">Uhrzeit, Datum, Wecker, Wetter, Niederschlag und Sonne der nächsten zwei Stunden, Pollen – jedes Teil wählbar</string>
     <string name="widget_no_data">Nimbus öffnen</string>
-    <string name="widget_rain_dry">Ausblick bis %1$s: kein Niederschlag</string>
-    <string name="widget_rain_dry_dull">Ausblick bis %1$s: kein Niederschlag, keine Sonne</string>
+    <string name="widget_rain_dry">Kein Niederschlag</string>
+    <string name="widget_rain_dry_dull">Kein Niederschlag, keine Sonne</string>
     <string name="widget_as_of">Stand %1$s</string>
     <string name="widget_updating">Wird geholt …</string>
     <string name="widget_refresh">Wetter jetzt holen</string>

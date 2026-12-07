@@ -141,7 +141,7 @@ class WidgetTest {
         assertNull(later.notice)
         assertTrue(later.quarters.all { it.mmPerHour == 0.0 })
         val views = render(WidgetConfig(), WidgetSize(320, 200), data(rainFrom = 130))
-        assertEquals("Ausblick bis 12:30: kein Niederschlag", views.text(R.id.widget_rain_text))
+        assertEquals("Kein Niederschlag", views.text(R.id.widget_rain_text))
     }
 
     /**
@@ -363,10 +363,10 @@ class WidgetTest {
         val dull = data(rainFrom = 130).let { d -> d.copy(minutely = d.minutely.map { it.copy(sunshine = 0.0) }) }
         val v = render(WidgetConfig(), WidgetSize(320, 200), dull)
         assertEquals(View.GONE, v.findViewById<View>(R.id.widget_chart).visibility)
-        assertEquals("Ausblick bis 12:30: kein Niederschlag, keine Sonne", v.text(R.id.widget_rain_text))
+        assertEquals("Kein Niederschlag, keine Sonne", v.text(R.id.widget_rain_text))
         // night at the place (Honolulu at 10:20 UTC): the sunshine not missed
         val night = data(rainFrom = 130, place = Place("h", "Honolulu", latitude = 21.31, longitude = -157.86)).let { d -> d.copy(minutely = d.minutely.map { it.copy(sunshine = 0.0) }) }
-        assertEquals("Ausblick bis 12:30: kein Niederschlag", render(WidgetConfig(), WidgetSize(320, 200), night).text(R.id.widget_rain_text))
+        assertEquals("Kein Niederschlag", render(WidgetConfig(), WidgetSize(320, 200), night).text(R.id.widget_rain_text))
         // precipitation coming, two rows of cells: the line beside the alarm, the chart below
         alarmAt(day + 30 * h)
         val all = listOf(PollenType.BIRCH, PollenType.GRASS)
@@ -567,7 +567,7 @@ class WidgetTest {
             assertEquals(View.VISIBLE, alarm.visibility)
             assertEquals(View.VISIBLE, line.visibility)
             assertEquals(View.GONE, v.findViewById<View>(R.id.widget_rain_text).visibility)
-            assertTrue(line.text.toString(), line.text.startsWith(if (rainFrom == null) "Ausblick bis" else ""))
+            assertTrue(line.text.toString(), line.text.startsWith(if (rainFrom == null) "Kein Niederschlag" else ""))
             assertEquals(1, line.layout.lineCount)
             assertEquals("$rainFrom: on the alarm's line", v.topOf(alarm) + alarm.baseline, v.topOf(line) + line.baseline)
             // at the right, ending where the content ends

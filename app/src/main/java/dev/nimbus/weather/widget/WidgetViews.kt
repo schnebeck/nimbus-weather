@@ -404,10 +404,11 @@ object WidgetViews {
         val tf = TimeFormat(weather?.timezone ?: java.util.TimeZone.getDefault().id, use24h, locale)
         val alarm = nextAlarm(context)?.let { alarmText(it, now, use24h, locale) }
         val rain = weather?.rain
-        // the precipitation card's words; dry: with "no sunshine" by day where none comes either
+        // the precipitation card's words; dry: with "no sunshine" by day where none comes either - and
+        // no time: an end named with it reads as precipitation from then on
         val rainText = rain?.let { r ->
             r.notice?.let { n -> precipNoticeText(res, n, now, tf) }
-                ?: res.getString(if (!r.eventful && weather.isDay) R.string.widget_rain_dry_dull else R.string.widget_rain_dry, tf.time(r.to))
+                ?: res.getString(if (!r.eventful && weather.isDay) R.string.widget_rain_dry_dull else R.string.widget_rain_dry)
         }
         val dots = weather?.pollen?.takeIf { it.isNotEmpty() && config.pollen.isNotEmpty() }?.let { pollenDots(context, it) }
         val placeText = weather?.place ?: res.getString(R.string.widget_no_data)

@@ -847,8 +847,8 @@
     <string name="widget_label">Clock &amp; weather</string>
     <string name="widget_description">Time, date, alarm, weather, precipitation and sunshine in the next two hours, pollen – each part your choice</string>
     <string name="widget_no_data">Open Nimbus</string>
-    <string name="widget_rain_dry">Outlook to %1$s: no precipitation</string>
-    <string name="widget_rain_dry_dull">Outlook to %1$s: no precipitation, no sunshine</string>
+    <string name="widget_rain_dry">No precipitation</string>
+    <string name="widget_rain_dry_dull">No precipitation, no sunshine</string>
     <string name="widget_as_of">As of %1$s</string>
     <string name="widget_updating">Fetching …</string>
     <string name="widget_refresh">Fetch the weather now</string>

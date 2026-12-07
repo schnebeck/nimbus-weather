@@ -854,8 +854,8 @@
     <string name="widget_label">Orologio &amp; meteo</string>
     <string name="widget_description">Ora, data, sveglia, meteo, precipitazioni e soleggiamento nelle prossime due ore, pollini – ciascuna parte a tua scelta</string>
     <string name="widget_no_data">Apri Nimbus</string>
-    <string name="widget_rain_dry">Nessuna precipitazione fino alle %1$s</string>
-    <string name="widget_rain_dry_dull">Nessuna precipitazione, niente sole fino alle %1$s</string>
+    <string name="widget_rain_dry">Previsione fino alle %1$s: nessuna precipitazione</string>
+    <string name="widget_rain_dry_dull">Previsione fino alle %1$s: nessuna precipitazione, niente sole</string>
     <string name="widget_as_of">Alle %1$s</string>
     <string name="widget_updating">Aggiornamento…</string>
     <string name="widget_refresh">Aggiorna meteo ora</string>

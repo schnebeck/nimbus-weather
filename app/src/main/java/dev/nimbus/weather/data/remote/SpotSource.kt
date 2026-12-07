@@ -46,6 +46,8 @@ class SpotSource(
     private val satellite: String = "https://satellite-api.open-meteo.com",
     /** The KNMI's radar, asked where the DWD's has no data over the place (null: none). */
     val knmi: KnmiSpot? = null,
+    /** The DWD's radar over a place out of its files (null: the map service's alone). */
+    private val radarFiles: RadarFiles? = null,
 ) {
     /** The radar over the place ([radar], null: none measures there) – [dwdNoData]: the DWD's answered "no data". */
     data class RadarHere(val radar: RadarNow?, val dwdNoData: Boolean)
@@ -112,17 +114,31 @@ class SpotSource(
 
     /**
      * Precipitation over the place now: RY's newest 5-minute steps (up to [NOW_STEPS]) as a rate,
-     * stamped with the newest one; null outside the radar's area.
+     * stamped with the newest one; null outside the radar's area. Both the measured steps and the
+     * nowcast come out of the DWD's files where they are there ([fromFiles]).
      */
     suspend fun radarNow(lat: Double, lon: Double, now: Long): RadarNow? = coroutineScope {
         // the nowcast on its own: without it, what falls now still counts
         val wn = async {
-            retried { nowcast(http.getJson(pointUrl(WN, lat, lon, now - NOW_STEPS * STEP_MS, now + AHEAD_MS))) }
+            fromFiles({ it.nowcast(lat, lon) }) { nowcast(http.getJson(pointUrl(WN, lat, lon, now - NOW_STEPS * STEP_MS, now + AHEAD_MS))) }
         }
-        val ry = series(retried { http.getJson(pointUrl(RY, lat, lon, now - NOW_SPAN_MS, now)) } ?: throw java.io.IOException("RY: no answer"))
+        val ry = fromFiles({ it.measured(lat, lon, now - NOW_SPAN_MS, now) }) { series(http.getJson(pointUrl(RY, lat, lon, now - NOW_SPAN_MS, now))) }
+            ?: throw java.io.IOException("RY: no answer")
         val r = now(ry) ?: return@coroutineScope null.also { wn.cancel() }
         val ahead = wn.await()
         r.copy(steps = ry + ahead?.second.orEmpty().filterKeys { it > r.time }, issue = ahead?.first)
+    }
+
+    /**
+     * What the radar tells over the place, by two ways to the same composites: [read] out of the
+     * DWD's files ([radarFiles]) - stored ones, handed out as they are - and, only where they
+     * bring none, [byMap] from the map service ([retried]), which computes each answer and is
+     * not made for a request from every device every few minutes.
+     */
+    private suspend fun <T : Any> fromFiles(read: suspend (RadarFiles) -> T?, byMap: suspend () -> T?): T? {
+        val files = radarFiles ?: return retried(ask = byMap)
+        val answer = runCatching { read(files) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+        return answer ?: retried(ask = byMap)
     }
 
     /**
@@ -259,6 +275,9 @@ class SpotSource(
          */
         fun rate(dbz: Double): Double = if (dbz < WET_DBZ) 0.0 else Math.pow(Math.pow(10.0, dbz / 10) / 200, 1 / 1.6)
 
+        /** The mm a reflectivity of [dbz] gives in a step of 5 minutes, to a thousandth. */
+        fun stepMm(dbz: Double): Double = kotlin.math.round(rate(dbz) * STEP_MS / HOUR_MS * 1000) / 1000
+
         /** The nowcast's answer: its analysis, and the mm of each 5 minutes by their ends ("no data" left out); null: none. */
         fun nowcast(root: JsonElement): Pair<Long?, Map<Long, Double>>? {
             var issue: Long? = null
@@ -267,7 +286,7 @@ class SpotSource(
                 val t = runCatching { Instant.parse(p.s("TIME")).toEpochMilli() }.getOrNull() ?: return@mapNotNull null
                 p.s("REFERENCE_TIME")?.let { r -> runCatching { Instant.parse(r).toEpochMilli() }.getOrNull() }?.let { issue = it }
                 val dbz = p.keys.firstOrNull { it != "TIME" && it != "REFERENCE_TIME" }?.let { p.d(it) }?.takeIf { it > NO_DATA_DBZ } ?: return@mapNotNull null
-                t to kotlin.math.round(rate(dbz) * STEP_MS / HOUR_MS * 1000) / 1000
+                t to stepMm(dbz)
             }.toMap()
             return if (steps.isEmpty()) null else issue to steps
         }

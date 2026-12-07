@@ -137,10 +137,21 @@ Minuten. Zeigen die nächsten Viertelstunden nur schwächere Echos, heißt es �
 Niesel“. Danach gilt wieder das Modell. Der Rückblick zeigt die kommenden
 Stunden von heute ebenso.
 
-Der Kartendienst des DWD beantwortet die Anfragen reihum von mehreren Servern; einer davon meldet
-zeitweise bei jeder Anfrage nach der Radarvorhersage einen Fehler („InvalidDimensionValue“) statt
-der Werte. Nimbus fragt deshalb jede Radarantwort bis zu dreimal, jeden Versuch höchstens
-7 Sekunden – der nächste erreicht einen anderen Server. Bleibt die Vorhersage trotzdem aus, gelten
+Was das Radar jetzt über dem Ort misst (RY) und seine Vorhersage (WN) liest Nimbus aus den
+Radardateien des DWD auf seinem Dateiserver (opendata.dwd.de): RY als eine Datei von 20 bis 30 kB je
+5 Minuten, WN als ein Archiv von 0,8 bis 1,6 MB (je nach Wetter) mit der Analyse und den 24 Schritten ihrer Vorhersage –
+beide auf demselben 1-km-Raster (1100 × 1200 Zellen), aus dem der Wert der Zelle über dem Ort
+genommen wird. Der Server liefert gespeicherte Dateien aus, wie sie sind; einmal geholt, dienen
+sie allen Orten. Eine RY-Datei trägt das Ende ihrer 5 Minuten im Namen und liegt etwa 20 Sekunden
+danach bereit; ihr Schritt steht bei Nimbus unter dem Anfang dieser 5 Minuten, der Zeit des
+Radarumlaufs, unter der auch die Analyse der Vorhersage steht.
+
+Der Kartendienst des DWD (maps.dwd.de) berechnet jede Antwort einzeln und ist nicht dafür gemacht,
+dass jedes Gerät ihn alle paar Minuten fragt. Nimbus fragt ihn für Messung und Vorhersage über dem
+Ort nur, wenn die Dateien nichts bringen. Er beantwortet die Anfragen reihum von mehreren Servern;
+einer davon meldet zeitweise bei jeder Anfrage nach der Radarvorhersage einen Fehler
+(„InvalidDimensionValue“) statt der Werte. Nimbus fragt ihn deshalb bis zu dreimal, jeden Versuch
+höchstens 7 Sekunden – der nächste erreicht einen anderen Server. Bleibt die Vorhersage trotzdem aus, gelten
 ihre Schritte aus dem letzten Abruf weiter, solange sie höchstens eine halbe Stunde alt ist; die
 Karten mit den kommenden Stunden (Stundenstreifen, Tagesdiagramm, Niederschlag heute) zeigen das mit
 gelbem Punkt, nach 2 Minuten wird neu gefragt. So springt die Anzeige nicht mit jedem Abruf zwischen

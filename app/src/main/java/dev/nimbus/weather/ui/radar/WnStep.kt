@@ -46,6 +46,16 @@ internal class WnStep(private val grid: Grid16, private val gain: Double, privat
         return out
     }
 
+    /**
+     * The reflectivity (dBZ) in the composite's cell [index] (row * columns + column, from the
+     * north-west): [NO_ECHO] where the radars see none, null where no radar reaches.
+     */
+    fun dbz(index: Int): Double? = when (val v = grid.at(index)) {
+        nodata -> null
+        undetect -> NO_ECHO
+        else -> v * gain + offset
+    }
+
     /** Where the radars reach, on the grid of [DwdCoverage]: every cell with data. */
     fun reach(): BooleanArray {
         val sources = coverageCells.sources()
@@ -55,6 +65,8 @@ internal class WnStep(private val grid: Grid16, private val gain: Double, privat
     companion object {
         /** The weakest echo shown: below it the DWD's own picture stays empty too. */
         const val MIN_DBZ = 7.0
+        /** A cell without an echo, as the lowest reflectivity the files can tell. */
+        const val NO_ECHO = -64.0
         private const val MIN_CODE = 8
         private const val MAX_CODE = 95
         private const val NUMBERS = 65536

@@ -18,9 +18,10 @@
 package dev.nimbus.weather.ui.radar
 
 /**
- * Reads the one kind of HDF5 file the DWD's radar composites come in: the first superblock
- * format with addresses of 8 bytes, groups kept as symbol tables, object headers of the first
- * version. Numbers are little endian. A file of another kind, or one cut short, ends the reading
+ * Reads the kinds of HDF5 file the DWD's radar composites come in: the first superblock format
+ * with addresses of 8 bytes; object headers of the first make with groups kept as symbol tables,
+ * or of the second ([taggedMessages]) with groups naming their members by links ([links]).
+ * Numbers are little endian. A file of another kind, or one cut short, ends the reading
  * with an exception: every position is checked against the file's length, every walk through a
  * tree against [MAX_DEPTH].
  */
@@ -61,6 +62,7 @@ internal class Hdf5(val bytes: ByteArray) {
     /** The messages of the object header at [header], those of its continuation blocks included. */
     fun messages(header: Long): List<Message> {
         val h = at(header, HEADER_SIZE)
+        if (tag(h, "OHDR")) return taggedMessages(h)
         require(u8(h) == 1)
         val count = u16(h + 2)
         val blocks = ArrayDeque<Pair<Int, Int>>()
@@ -81,7 +83,8 @@ internal class Hdf5(val bytes: ByteArray) {
 
     /** The members of the group at [header]: each name with its object header. */
     fun children(header: Long): Map<String, Long> {
-        val table = messages(header).firstOrNull { it.type == SYMBOL_TABLE } ?: return emptyMap()
+        val messages = messages(header)
+        val table = messages.firstOrNull { it.type == SYMBOL_TABLE } ?: return links(messages)
         val heap = at(u64(table.at + 8), HEAP_SIZE)
         require(tag(heap, "HEAP"))
         val out = LinkedHashMap<String, Long>()
@@ -127,6 +130,7 @@ internal class Hdf5(val bytes: ByteArray) {
         const val MAX_DEPTH = 8
         const val DATASPACE = 0x01
         const val DATATYPE = 0x03
+        const val LINK = 0x06
         const val LAYOUT = 0x08
         const val FILTERS = 0x0B
         const val ATTRIBUTE = 0x0C

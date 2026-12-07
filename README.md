@@ -81,7 +81,14 @@ Was die App an wen sendet und was auf dem Handy bleibt: [Datenschutzerklärung](
   Luftfeuchte, Sichtweite und Luftdruck. Die Vorhersage erscheint sofort, Kacheln mit langsameren
   Quellen kommen hinzu, sobald ihre Daten da sind; ein Punkt je Kachel zeigt, ob ihre Daten aktuell
   sind (grün) oder noch die vorigen (gelb). Jede Datenart hat eine Haltbarkeit (Vorhersage 10, Rückblick
-  15 Minuten): zurückgeholt und danach minütlich lädt die App nach, was abgelaufen ist. Bleibt die
+  15 Minuten): zurückgeholt und danach minütlich lädt die App nach, was abgelaufen ist. Das
+  Radar über dem Ort – was die Radare in der letzten Stunde gemessen haben und die Vorhersage für
+  zwei Stunden, beides in 5-Minuten-Schritten auf dem 1-km-Raster – liest die App aus den
+  Radardateien des DWD auf seinem Dateiserver: gespeicherte Dateien, die der Server ausliefert,
+  wie sie sind (die Vorhersage als ein Archiv von 0,8 bis 1,6 MB für alle Orte, je nach Wetter, die Messung
+  mit 20 bis 30 kB je 5 Minuten). Das gilt in jedem Netz und auch für Widget und Hinweise im Hintergrund. Der
+  Kartendienst des DWD, der jede Antwort einzeln berechnet, wird dafür nur gefragt, wenn die
+  Dateien nichts bringen. Bleibt die
   Radarvorhersage des DWD aus, stehen Stundenstreifen, Tagesdiagramm und „Niederschlag heute“ mit der
   letzten weiter da – gelb, nach 2 Minuten neu gefragt – statt für diesen Abruf auf das Modell zu springen.
   Ebenso die übrigen Quellen der Seite: Fällt die Station, MOSMIX, der Satellit, die DWD-Warnungen oder

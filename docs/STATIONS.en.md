@@ -134,9 +134,20 @@ sum reaches 0.05 mm or one of its 5-minute steps 0.2 mm/h – so the precipitati
 shower of five minutes too. When the next quarter hours show only weaker echoes, it says "Possibly
 some drizzle". After that the model holds again. The look-back shows today's hours to come the same way.
 
-The DWD's map service answers from several servers in turn; one of them at times fails every
-request for the nowcast with an error ("InvalidDimensionValue") instead of the values. So Nimbus
-asks for each radar answer up to three times, each try at most 7 seconds – the next one reaches
+What the radar measures over the place now (RY) and its nowcast (WN) are read from the DWD's
+radar files on its file server (opendata.dwd.de): RY as one file of 20 to 30 kB for every 5
+minutes, WN as one archive of 0.8 to 1.6 MB (depending on the weather) with the analysis and the 24 steps of its nowcast – both
+on the same 1 km grid (1100 × 1200 cells), from which the value of the cell over the place is
+taken. The server hands out stored files as they are; fetched once, they serve all places. An RY
+file carries the end of its 5 minutes in its name and is there some 20 seconds after it; Nimbus
+keeps its step under the start of these 5 minutes, the time of the radars' scan, under which the
+nowcast's analysis stands too.
+
+The DWD's map service (maps.dwd.de) computes every answer and is not made for a request from
+every device every few minutes. Nimbus asks it for the measurement and the nowcast over the place
+only where the files bring none. It answers from several servers in turn; one of them at times
+fails every request for the nowcast with an error ("InvalidDimensionValue") instead of the
+values. So Nimbus asks it up to three times, each try at most 7 seconds – the next one reaches
 another server. If the nowcast still does not come, its steps from the last load hold on while it
 is at most half an hour old; the cards of the hours ahead (hourly strip, day chart, precipitation
 today) show this with a yellow dot, and it is asked for again after 2 minutes. So the display does

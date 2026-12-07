@@ -80,7 +80,13 @@ What the app sends to whom and what stays on the phone: [privacy policy](https:/
   appears at once, tiles with slower sources follow as soon as their data is there; a dot per tile
   shows whether its data is current (green) or still the previous one (yellow). Each kind of data has
   a shelf life (forecast 10, look-back 15 minutes): on returning and every minute after, the app
-  loads what has expired. When the DWD's radar nowcast does not come, the hourly strip, the day chart
+  loads what has expired. The radar over the place – what the radars measured in the last hour and
+  the nowcast for two hours, both in steps of 5 minutes on the 1 km grid – is read from the DWD's
+  radar files on its file server: stored files the server hands out as they are (the nowcast as
+  one archive of 0.8 to 1.6 MB for all places, depending on the weather, the measurement with
+  20 to 30 kB for every 5 minutes). That holds on every network, and for the widget and the notices in the background
+  too. The DWD's map service, which computes every answer, is asked for it only where the files
+  bring none. When the DWD's radar nowcast does not come, the hourly strip, the day chart
   and "Precipitation today" keep showing the last one – yellow, asked for again after 2 minutes –
   instead of jumping to the model for that load. The page's other sources likewise: when the station,
   MOSMIX, the satellite, the DWD's warnings or ICON-D2's chance of precipitation fail, their last

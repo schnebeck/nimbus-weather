@@ -704,6 +704,10 @@ fun RadarScreen(
                 }
                 Spacer(Modifier.height(4.dp))
                 Legend(showTemp, snowLegend, temperatureUnit)
+                if (showWind) {
+                    Spacer(Modifier.height(4.dp))
+                    WindLegend(windUnit)
+                }
                 Spacer(Modifier.height(8.dp))
                 // Temperature, wind, satellite and lightning for a past day too; the warnings are live only
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {

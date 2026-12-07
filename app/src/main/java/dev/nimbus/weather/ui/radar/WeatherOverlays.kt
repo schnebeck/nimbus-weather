@@ -284,12 +284,10 @@ internal class WeatherOverlays(
             return Insights.temperatureColor(c).toArgb()
         }
 
-        /** Wind colour by speed (km/h): calm white → Bft 6 yellow → gale orange → storm red. */
+        /** Wind colour by speed (km/h), in the steps of the legend ([WindScale.STEPS]). */
         private fun windColor(): Expression = Expression.step(
-            Expression.get("kmh"), Expression.color(0xFFFFFFFF.toInt()),
-            Expression.stop(39, Expression.color(0xFFFFE08A.toInt())),
-            Expression.stop(62, Expression.color(0xFFFFA54A.toInt())),
-            Expression.stop(89, Expression.color(0xFFFF5A4A.toInt())),
+            Expression.get("kmh"), Expression.color(WindScale.STEPS.first().second),
+            *WindScale.STEPS.drop(1).map { (kmh, colour) -> Expression.stop(kmh, Expression.color(colour)) }.toTypedArray(),
         )
 
         /** The strongest barb drawn; stronger winds show it. */

@@ -1,0 +1,4 @@
+• Radar over the place: a 5-minute step counts for the 5 minutes from its scan on, as the DWD counts it into its hourly sums
+• Satellite: the pictures between two images follow the clouds, not the growing daylight in the morning; without a motion to rely on they fade
+• Satellite: roads and borders carry a dark rim over the picture and stand out from bright clouds
+• Wind layer: the legend shows the colour steps and names the unit of the numbers

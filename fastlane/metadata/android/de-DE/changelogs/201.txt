@@ -1,0 +1,4 @@
+• Radar über dem Ort: Ein 5-Minuten-Schritt zählt für die 5 Minuten ab seinem Radarumlauf, wie der DWD ihn in seine Stundensummen rechnet
+• Satellit: Die Bilder zwischen zwei Aufnahmen folgen den Wolken, nicht dem Hellwerden am Morgen; ohne verlässliche Bewegung blenden sie über
+• Satellit: Straßen und Grenzen tragen über dem Bild einen dunklen Rand und heben sich von hellen Wolken ab
+• Windebene: Die Legende zeigt die Farbstufen und nennt die Einheit der Zahlen

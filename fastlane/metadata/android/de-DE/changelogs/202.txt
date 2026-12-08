@@ -1,0 +1,3 @@
+• Satellit: Zeigt ein Bildpaar keine verlässliche Bewegung, ziehen die Wolken auf dem Weg der Bilder davor weiter – der Wolkenstrom bleibt nicht für ein Bild stehen
+• Satellit: Vor dem ersten Bildpaar einer Schleife wird die Bewegung der drei Bildpaare davor bestimmt, damit die Schleife nicht aus der Ruhe beginnt
+• Satellit: Wo sich nichts bewegt und Wolken an Ort und Stelle entstehen, bleibt alles an seinem Platz

@@ -26,6 +26,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -69,10 +71,11 @@ class SatelliteLayer(
     }
     private val loading = ConcurrentHashMap<String, Deferred<ByteArray?>>()
     private val unpacking = ConcurrentHashMap.newKeySet<String>()
+    private val oneEarlier = Mutex()
     /** The last [at]: shown again when a picture it waited for has come. */
     private var last: (() -> Unit)? = null
     /** The pictures between two of the service's, with the clouds moved, while playing. */
-    private val between = SatelliteBetween(scope) { g, picture ->
+    private val between = SatelliteBetween(scope, ::earlier) { g, picture ->
         shownKey[0] = null
         put(0, g, BETWEEN, picture)
     }
@@ -146,8 +149,8 @@ class SatelliteLayer(
         val later = b.after?.let { picture(g, it) }
         // the picture after these two unpacked before its turn, and the motion towards it found
         val next = if (playing && b.after != null) picture(g, b.after + stepMs) else null
-        val moved = b.after != null && later != null && between.moved(g, key(g, b.before), earlier, key(g, b.after), later, stepMs, b.f)
-        if (b.after != null && later != null && next != null) between.ahead(g, key(g, b.after), later, key(g, b.after + stepMs), next, stepMs)
+        val moved = b.after != null && later != null && between.moved(g, b.before, earlier, b.after, later, stepMs, b.f)
+        if (b.after != null && later != null && next != null) between.ahead(g, b.after, later, b.after + stepMs, next, stepMs)
         if (!moved) {
             put(0, g, key(g, b.before), earlier)
             if (later != null) put(1, g, key(g, b.after), later)
@@ -213,7 +216,15 @@ class SatelliteLayer(
         }.getOrNull()
     }
 
-    private fun key(g: FieldGeo, time: Long) = "${g.minX.toLong()},${g.minY.toLong()},${g.maxX.toLong()},${g.maxY.toLong()}@$time"
+    /**
+     * The area's picture of [time] for the clouds' way before the shown ones ([SatelliteBetween]):
+     * loaded and unpacked by itself, one at a time, and not kept among the pictures for the map.
+     */
+    private suspend fun earlier(g: FieldGeo, time: Long): Bitmap? {
+        val k = key(g, time)
+        val jpeg = jpegs.get(k) ?: load(g, time)?.also { jpegs.put(k, it) } ?: return null
+        return oneEarlier.withLock { withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.let { smooth(it, g) } } }
+    }
 
     /**
      * The earlier picture's time, the later one's (null: none - standing, or the newest), how far
@@ -222,6 +233,9 @@ class SatelliteLayer(
     data class Blend(val before: Long, val after: Long?, val f: Float, val moved: Boolean = false)
 
     companion object {
+        /** The name of the area's picture of [time]. */
+        internal fun key(g: FieldGeo, time: Long) = "${g.minX.toLong()},${g.minY.toLong()},${g.maxX.toLong()},${g.maxY.toLong()}@$time"
+
         const val SOURCE = "sat"
         const val SOURCE_NEXT = "sat-next"
         /** The earlier picture's map layer. */

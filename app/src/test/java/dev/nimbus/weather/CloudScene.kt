@@ -86,6 +86,22 @@ internal class CloudScene(val w: Int, val h: Int) {
             return IntArray(MORNING_SIDE * MORNING_SIDE).also { image.getRGB(0, 0, MORNING_SIDE, MORNING_SIDE, it, 0, MORNING_SIDE) }
         }
 
+        /**
+         * The service's picture of 6 December 2026 at [hhmm] UTC as the app takes it for a view
+         * some 280 km wide around Hannover: [NIGHT_W] x [NIGHT_H] pixels, its cells smoothed. The
+         * night's picture: grey high clouds drift east-south-east over the low ones.
+         */
+        fun night(hhmm: String): IntArray {
+            val name = "fixtures/eumetsat_geocolour_hannover_night_20261206_$hhmm.jpg"
+            val image = CloudScene::class.java.classLoader!!.getResourceAsStream(name)!!.use { ImageIO.read(it) }
+            return IntArray(NIGHT_W * NIGHT_H).also { image.getRGB(0, 0, NIGHT_W, NIGHT_H, it, 0, NIGHT_W) }
+        }
+
+        const val NIGHT_W = 263
+        const val NIGHT_H = 512
+        /** Kilometres a pixel of [night]. */
+        const val NIGHT_KM = 1.077
+
         const val MORNING_SIDE = 256
         /** Kilometres a pixel of [morning]. */
         const val MORNING_KM = 1.1

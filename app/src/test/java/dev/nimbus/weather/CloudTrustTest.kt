@@ -38,6 +38,9 @@ class CloudTrustTest {
     private val nothing = Found(Flow.still(), 0f, 0)
     private fun Flow.moves() = u.any { it != 0f } || v.any { it != 0f }
 
+    private val halfHour = 30 * 60_000L
+    private fun CloudTrust.motion(from: String, to: String, found: Found) = motion(from, to, found, halfHour)
+
     /** With no pair before, a motion stands when most of what the blocks found agrees with it, and enough blocks did. */
     @Test fun aMotionItsBlocksAgreeOnIsBelieved() {
         val east = found(10f, 5f)
@@ -59,24 +62,85 @@ class CloudTrustTest {
         assertTrue(other.motion("b", "c", found(9f, 6f, agreed = 0.2f)).moves())
     }
 
-    /** Clouds do not turn back from one picture to the next: such a pair is blended, and the way is found again after it. */
-    @Test fun aMotionAgainstTheOneBeforeIsNotBelieved() {
+    /** The clouds do not stop for a picture: a pair whose own motion runs against the way goes on along the way. */
+    @Test fun aPairWhoseMotionIsNotBelievedGoesOnAlongTheWay() {
         val trust = CloudTrust()
-        assertTrue(trust.motion("a", "b", found(10f, 5f)).moves())
-        assertFalse("turned back", trust.motion("b", "c", found(-10f, -5f)).moves())
-        assertTrue("the pair after it stands by itself", trust.motion("c", "d", found(10f, 5f)).moves())
-        assertTrue(trust.motion("d", "e", found(10f, 5f, agreed = 0.1f)).moves())
+        val way = trust.motion("a", "b", found(10f, 5f))
+        assertSame("turned back", way, trust.motion("b", "c", found(-10f, -5f)))
+        assertSame("pointing elsewhere, most blocks agreed", way, trust.motion("c", "d", found(10f, -14f)))
+        val again = found(11f, 4f, agreed = 0.1f)
+        assertSame("like the way: its own", again.flow, trust.motion("d", "e", again))
     }
 
-    /** Only the pair that ended with a pair's first picture is the one before it; one that found nothing says nothing. */
+    /** Two pairs in a row do not find the same by chance: the second is believed, and its motion is the way from then on. */
+    @Test fun twoPairsThatFoundTheSameMakeTheWay() {
+        val trust = CloudTrust()
+        val way = trust.motion("a", "b", found(10f, 5f))
+        assertSame(way, trust.motion("b", "c", found(-10f, -5f, agreed = 0.2f)))
+        val turned = found(-9f, -6f, agreed = 0.2f)
+        assertSame(turned.flow, trust.motion("c", "d", turned))
+        assertSame("the way after it", turned.flow, trust.motion("d", "e", found(10f, 5f)))
+    }
+
+    /** Clouds that well up where they are move nothing: a pair that found no motion is not moved, whatever the way - which goes on after it. */
+    @Test fun aPairThatFoundNoMotionMovesNothing() {
+        val trust = CloudTrust()
+        val way = trust.motion("a", "b", found(10f, 5f))
+        assertFalse(trust.motion("b", "c", nothing).moves())
+        assertSame("the pair after it, its own not believed", way, trust.motion("c", "d", found(-10f, -5f)))
+    }
+
+    /** A way holds for an hour and a half after the last pair that found the like; then a pair must stand by itself again. */
+    @Test fun aWayNoPairFoundAgainEnds() {
+        val trust = CloudTrust()
+        val way = trust.motion("a", "b", found(10f, 5f))
+        assertSame("half an hour on", way, trust.motion("b", "c", found(-10f, 5f, agreed = 0.2f)))
+        assertSame("an hour on", way, trust.motion("c", "d", found(10f, -14f, agreed = 0.2f)))
+        assertSame("an hour and a half on", way, trust.motion("d", "e", found(-10f, -14f, agreed = 0.2f)))
+        assertFalse("two hours on", trust.motion("e", "f", found(-12f, 12f, agreed = 0.2f)).moves())
+        val fresh = found(-10f, -5f)
+        assertSame(fresh.flow, trust.motion("f", "g", fresh))
+    }
+
+    /** Only the pair that ended with a pair's first picture is the one before it. */
     @Test fun thePairBeforeIsTheOneThatEndedWithThePicture() {
         val trust = CloudTrust()
         trust.motion("a", "b", found(10f, 5f))
+        assertTrue(trust.cold("a"))
+        assertFalse(trust.cold("b"))
         assertFalse("no pair before it, few agreed", trust.motion("x", "y", found(10f, 5f, agreed = 0.2f)).moves())
         assertTrue("another pair, by itself", trust.motion("p", "q", found(-10f, -5f)).moves())
-        trust.motion("b", "c", nothing)
-        assertFalse(trust.motion("c", "d", found(10f, 5f, agreed = 0.2f)).moves())
-        assertTrue(trust.motion("c", "d", found(-10f, -5f)).moves())
+    }
+
+    /** A row does not start from rest: its first pair, not believed by itself, goes along the way the pairs before it found. */
+    @Test fun aRowStartsAlongTheWayOfThePairsBeforeIt() {
+        val first = found(11f, 4f, agreed = 0.2f)
+        assertFalse("by itself", CloudTrust().motion("0", "1", first).moves())
+        val trust = CloudTrust()
+        val before = CloudTrust.runUp(0L, halfHour).map { "$it" } + "0"
+        assertTrue(trust.cold("0"))
+        before.zipWithNext { from, to -> trust.motion(from, to, found(10f, 5f)) }
+        assertFalse(trust.cold("0"))
+        assertSame(first.flow, trust.motion("0", "1", first))
+        val against = CloudTrust()
+        before.zipWithNext { from, to -> against.motion(from, to, found(10f, 5f)) }
+        assertTrue(against.motion("0", "1", found(-10f, -5f, agreed = 0.2f)).u.all { it == 10f })
+    }
+
+    /** Clouds that well up where they stand, all over the picture, are not taken along the way the clouds before them went. */
+    @Test fun cloudsThatWellUpInPlaceStayThere() {
+        val trust = CloudTrust()
+        val reach = 30f
+        val way = trust.motion("a", "b", CloudMotion.found(scene.picture(0f, 0f), scene.picture(dx, dy), 256, 256, reach))
+        assertTrue(way.moves())
+        val welled = CloudMotion.found(scene.picture(0f, 0f, clouds = false), scene.picture(0f, 0f), 256, 256, reach)
+        assertFalse("u ${welled.flow.u.toList()}, agreed ${welled.agreed}", trust.motion("b", "c", welled).moves())
+    }
+
+    /** Before a row's first pair the three pairs before it are found, the earliest first. */
+    @Test fun theRunUpIsThreePairsBeforeTheRow() {
+        assertEquals(listOf(-3 * halfHour, -2 * halfHour, -halfHour), CloudTrust.runUp(0L, halfHour))
+        assertEquals(listOf(70L, 80L, 90L), CloudTrust.runUp(100L, 10L))
     }
 
     @Test fun alikeAreMotionsNoFartherApartThanHalfTheirSpeed() {
@@ -93,7 +157,7 @@ class CloudTrustTest {
     /**
      * The morning of 6 December 2026 over Hannover, half an hour from picture to picture: the
      * clouds drift south-east. Whatever is shown moved goes that way; the pair in which the
-     * service's picture turns from the night's to the day's is blended.
+     * service's picture turns from the night's to the day's shows no motion and is blended.
      */
     @Test fun acrossTheSunriseNoPairRunsBack() {
         val trust = CloudTrust()

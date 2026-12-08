@@ -231,7 +231,7 @@ class SpotSource(
 
         /**
          * The analysis' answer: the end of each step's 5 minutes ([SCAN_TO_END_MS] after its scan)
-         * → its rate (mm/h, 0: no echo); a step without a value or "no data" left out.
+         * -> its rate (mm/h, 0: no echo); a step without a value or "no data" left out.
          */
         fun analysis(root: JsonElement): Map<Long, Double> = root.obj()?.a("features").orEmpty().mapNotNull { e ->
             val p = (e as? JsonObject)?.o("properties") ?: return@mapNotNull null
@@ -241,7 +241,7 @@ class SpotSource(
         }.toMap()
 
         /**
-         * Each hour (by its end) with all twelve of its steps ([steps]: time → mm/h, each covering
+         * Each hour (by its end) with all twelve of its steps ([steps]: time -> mm/h, each covering
          * the 5 minutes before it): its strongest step.
          */
         fun hourEchoes(steps: Map<Long, Double>): Map<Long, Double> =
@@ -312,10 +312,10 @@ class SpotSource(
          */
         const val SCAN_TO_END_MS = 5 * 60_000L
 
-        /** RY's 5-minute steps of a point answer: the end of each step's 5 minutes → its mm ([series], [SCAN_TO_END_MS]). */
+        /** RY's 5-minute steps of a point answer: the end of each step's 5 minutes -> its mm ([series], [SCAN_TO_END_MS]). */
         fun steps(root: JsonElement): Map<Long, Double> = series(root).mapKeys { it.key + SCAN_TO_END_MS }
 
-        /** A time series of a point answer: time → value; "no data" (negative, outside the radars) left out. */
+        /** A time series of a point answer: time -> value; "no data" (negative, outside the radars) left out. */
         fun series(root: JsonElement): Map<Long, Double> = root.obj()?.a("features").orEmpty().mapNotNull { e ->
             val p = (e as? JsonObject)?.o("properties") ?: return@mapNotNull null
             val t = runCatching { Instant.parse(p.s("TIME")).toEpochMilli() }.getOrNull() ?: return@mapNotNull null
@@ -339,7 +339,7 @@ class SpotSource(
             return out
         }
 
-        /** Open-Meteo's satellite answer: the hour's end → minutes of sunshine (null hours left out). */
+        /** Open-Meteo's satellite answer: the hour's end -> minutes of sunshine (null hours left out). */
         fun satelliteHours(root: JsonElement): Map<Long, SatelliteHour> {
             val h = root.obj()?.o("hourly") ?: return emptyMap()
             val t = h.longs("time"); val s = h.doubles("sunshine_duration"); val dni = h.doubles("direct_normal_irradiance")

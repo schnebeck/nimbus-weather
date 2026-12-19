@@ -28,6 +28,22 @@ internal object CloudMotion {
     fun motion(a: IntArray, b: IntArray, w: Int, h: Int, maxShift: Float): Flow = found(a, b, w, h, maxShift).flow
 
     /**
+     * The motion from [a] to [b] for clouds that move up to [farthest] picture pixels, in two
+     * looks. A look that reaches that far is coarse: it tells how fast the clouds are, and a slow
+     * drift escapes it. So a second look reaches only [AHEAD] times as far as the fastest clouds
+     * of the first - the [USUAL] share of [farthest] where the first found none, never less than
+     * its [LEAST] share - and is as fine as that reach allows; it holds unless it finds nothing.
+     * Where the second look would reach about as far as the first, the first one holds.
+     */
+    fun foundUpTo(a: IntArray, b: IntArray, w: Int, h: Int, farthest: Float): Found {
+        val far = found(a, b, w, h, farthest)
+        val reach = if (far.agreed > 0f) max(far.flow.farthest() * AHEAD, farthest * LEAST) else farthest * USUAL
+        if (reach >= farthest * SAME) return far
+        val near = found(a, b, w, h, reach)
+        return if (near.agreed > 0f) near else far
+    }
+
+    /**
      * Motion from the picture [a] to the picture [b] (ARGB, [w] x [h]) by block matching on a
      * coarse copy of their structure ([CloudStructure] - the light of the day changes no match):
      * for every block the shift at which [b] differs least from [a] - the mean difference over
@@ -165,4 +181,11 @@ internal object CloudMotion {
     /** The shifts must explain at least this share of all that changed, else nothing is taken to move. */
     private const val EXPLAINED = 0.05f
     private const val NONE = Float.MAX_VALUE
+    /** The second look reaches this many times as far as the fastest clouds of the first. */
+    private const val AHEAD = 1.5f
+    /** The second look's reach as a share of the farthest motion looked for: where the first look found no clouds moving, and at least. */
+    private const val USUAL = 0.58f
+    private const val LEAST = 0.15f
+    /** From this share of the farthest motion on a second look is no finer than the first. */
+    private const val SAME = 0.8f
 }

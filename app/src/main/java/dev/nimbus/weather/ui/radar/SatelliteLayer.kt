@@ -71,11 +71,14 @@ class SatelliteLayer(
     }
     private val loading = ConcurrentHashMap<String, Deferred<ByteArray?>>()
     private val unpacking = ConcurrentHashMap.newKeySet<String>()
-    private val oneEarlier = Mutex()
+    /** The pictures that did not come: not asked for again at once. */
+    private val vain = AskedInVain()
+    /** Pictures for the motion alone are unpacked one at a time. */
+    private val oneAlone = Mutex()
     /** The last [at]: shown again when a picture it waited for has come. */
     private var last: (() -> Unit)? = null
     /** The pictures between two of the service's, with the clouds moved, while playing. */
-    private val between = SatelliteBetween(scope, ::earlier) { g, picture ->
+    private val between = SatelliteBetween(scope, ::alone) { g, picture ->
         shownKey[0] = null
         put(0, g, BETWEEN, picture)
     }
@@ -145,6 +148,12 @@ class SatelliteLayer(
         val b = blend(time, now, playing, stepMs)
         listOfNotNull(b.before, b.after).forEach { fetch(g, it) }
         if (playing) (2..AHEAD).map { b.before + it * stepMs }.filter { it <= newest(now) }.forEach { fetch(g, it) }
+        // a view's motion is found in wide pictures around it: loaded ahead like the shown ones
+        val wide = CloudReach.area(g)
+        if (playing && between.moves && wide !== g) {
+            val starts = (0..AHEAD).map { b.before + it * stepMs }
+            starts.flatMap { listOf(it, it + CloudReach.gap(stepMs)) }.distinct().filter { it <= newest(now) }.forEach { fetch(wide, it) }
+        }
         val earlier = picture(g, b.before) ?: return
         val later = b.after?.let { picture(g, it) }
         // the picture after these two unpacked before its turn, and the motion towards it found
@@ -187,7 +196,7 @@ class SatelliteLayer(
     /** The JPEG from the cache, else loading – on in the layer's scope, whoever waited for it gone. */
     private fun fetch(g: FieldGeo, time: Long) {
         val k = key(g, time)
-        if (jpegs.get(k) != null) return
+        if (jpegs.get(k) != null || vain.waits(k)) return
         loading.getOrPut(k) {
             scope.async {
                 load(g, time).also {
@@ -213,17 +222,19 @@ class SatelliteLayer(
     private suspend fun load(g: FieldGeo, time: Long): ByteArray? = withContext(Dispatchers.IO) {
         runCatching {
             http.newCall(Request.Builder().url(url(g, time, wms)).header("User-Agent", dev.nimbus.weather.data.remote.USER_AGENT).build()).execute().use { r -> if (r.isSuccessful) r.body.bytes() else null }
-        }.getOrNull()
+        }.getOrNull().also { vain.asked(key(g, time), it != null) }
     }
 
     /**
-     * The area's picture of [time] for the clouds' way before the shown ones ([SatelliteBetween]):
-     * loaded and unpacked by itself, one at a time, and not kept among the pictures for the map.
+     * The area's picture of [time] for the clouds' motion alone ([CloudWay]) - a picture before
+     * the shown ones, or one of a wide area around the view: the one on its way waited for, else
+     * loaded, unpacked by itself and not kept among the pictures for the map.
      */
-    private suspend fun earlier(g: FieldGeo, time: Long): Bitmap? {
+    private suspend fun alone(g: FieldGeo, time: Long): Bitmap? {
         val k = key(g, time)
-        val jpeg = jpegs.get(k) ?: load(g, time)?.also { jpegs.put(k, it) } ?: return null
-        return oneEarlier.withLock { withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.let { smooth(it, g) } } }
+        val kept = jpegs.get(k) ?: loading[k]?.await()
+        val jpeg = kept ?: (if (vain.waits(k)) null else load(g, time))?.also { jpegs.put(k, it) } ?: return null
+        return oneAlone.withLock { withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.let { smooth(it, g) } } }
     }
 
     /**

@@ -97,6 +97,43 @@ internal class CloudScene(val w: Int, val h: Int) {
             return IntArray(NIGHT_W * NIGHT_H).also { image.getRGB(0, 0, NIGHT_W, NIGHT_H, it, 0, NIGHT_W) }
         }
 
+        /** The fixture picture [name], [w] x [h] pixels. */
+        private fun fixture(name: String, w: Int, h: Int): IntArray {
+            val image = CloudScene::class.java.classLoader!!.getResourceAsStream("fixtures/$name")!!.use { ImageIO.read(it) }
+            return IntArray(w * h).also { image.getRGB(0, 0, w, h, it, 0, w) }
+        }
+
+        /**
+         * The service's picture of 7 December 2026 at [hhmm] UTC for a view 45 km wide around
+         * Hannover ([CLOSE]), [CLOSE_W] x [CLOSE_H] pixels as it came. The clouds drift
+         * south-south-east at some 70 km/h, more than half the picture's width in half an hour.
+         */
+        fun close(hhmm: String) = fixture("eumetsat_geocolour_hannover_close_20261207_$hhmm.jpg", CLOSE_W, CLOSE_H)
+
+        /** The service's picture of the wide area around that view at [hhmm] UTC, [WIDE] pixels each way. */
+        fun wide(hhmm: String) = fixture("eumetsat_geocolour_hannover_wide_20261207_$hhmm.jpg", WIDE, WIDE)
+
+        /** The service's picture of the storm of 24 January 2025 at [hhmm] UTC, the area [STORM] over Ireland, [WIDE] pixels each way. */
+        fun storm(hhmm: String) = fixture("eumetsat_geocolour_ireland_wide_20250124_$hhmm.jpg", WIDE, WIDE)
+
+        /** The picture [p] ([w] wide) with [by] x [by] pixels each taken as their mean. */
+        fun coarser(p: IntArray, w: Int, by: Int): IntArray {
+            val h = p.size / w
+            val cw = (w + by - 1) / by
+            return IntArray(cw * ((h + by - 1) / by)) { i ->
+                val cells = (i / cw * by until minOf(h, i / cw * by + by)).flatMap { y -> (i % cw * by until minOf(w, i % cw * by + by)).map { x -> p[y * w + x] } }
+                grey(cells.map { brightness(it) }.average().toFloat())
+            }
+        }
+
+        /** The view of [close]: south, north, west, east. */
+        val CLOSE = doubleArrayOf(51.825, 52.735, 9.40, 10.054)
+        const val CLOSE_W = 258
+        const val CLOSE_H = 585
+        const val WIDE = 128
+        /** The area of [storm] in the map's projection: west, south, east, north. */
+        val STORM = doubleArrayOf(-1410748.0, 6551737.0, -362172.0, 7600313.0)
+
         const val NIGHT_W = 263
         const val NIGHT_H = 512
         /** Kilometres a pixel of [night]. */

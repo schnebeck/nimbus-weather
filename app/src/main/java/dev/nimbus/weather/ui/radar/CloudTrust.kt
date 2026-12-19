@@ -43,6 +43,8 @@ internal class Found(val flow: Flow, val agreed: Float, val blocks: Int)
  *   With no way to go on, the pair's pictures are blended.
  * - A pair that found no motion at all moves nothing, whatever the way: clouds that well up
  *   where they are, or dissolve there, stay in their place. The way goes on with the pairs after.
+ * - A pair whose pictures did not come says nothing: it is moved along the way like a pair that
+ *   is not believed.
  * A row's first pair has no pair before it; the pairs before it are found for the way alone
  * ([runUp]), so the row starts along the way the clouds came and not from rest.
  * Remembers what the pairs found and the way after each, by the picture each ended with; unit
@@ -61,21 +63,20 @@ internal class CloudTrust {
 
     /**
      * The motion to move the pair of pictures from [from] to [to] by, [stepMs] apart: what the
-     * two [found], the way of the pairs before, or none. The names tell a picture and the
-     * distance in time to its neighbours, so the pair that ended with [from] is the one before
-     * this.
+     * two [found] (null: the pictures to find it in did not come), the way of the pairs before,
+     * or none. The names tell a picture and the distance in time to its neighbours, so the pair
+     * that ended with [from] is the one before this.
      */
-    @Synchronized fun motion(from: String, to: String, found: Found, stepMs: Long): Flow {
+    @Synchronized fun motion(from: String, to: String, found: Found?, stepMs: Long): Flow {
         val before = seen[from]
         val aged = (before?.agedMs ?: 0L) + stepMs
         val way = before?.way?.takeIf { aged <= KEEPS_MS }
-        val own = believed(found, before?.found, way)
-        seen[to] = Seen(found, if (own) found.flow else way, if (own) 0L else aged)
-        return when {
-            own -> found.flow
-            found.agreed <= 0f -> Flow.still()
-            else -> way ?: Flow.still()
+        if (found != null && believed(found, before?.found, way)) {
+            seen[to] = Seen(found, found.flow, 0L)
+            return found.flow
         }
+        seen[to] = Seen(found ?: Found(Flow.still(), 0f, 0), way, aged)
+        return if (found != null && found.agreed <= 0f) Flow.still() else way ?: Flow.still()
     }
 
     companion object {
@@ -104,9 +105,9 @@ internal class CloudTrust {
             return way == null && found.agreed >= MAJORITY && found.blocks >= WITNESSES
         }
 
-        /** Are two motions alike: on the same lattice, and block by block no farther apart, in the mean, than [ALIKE] of the faster one's mean speed and [SLACK]? */
-        fun alike(a: Flow, b: Flow): Boolean {
-            if (a.u.size != b.u.size) return false
+        /** Are two motions alike: block by block - the second read at the first's lattice - no farther apart, in the mean, than [ALIKE] of the faster one's mean speed and [SLACK]? */
+        fun alike(a: Flow, to: Flow): Boolean {
+            val b = if (a.u.size == to.u.size) to else to.onto(a)
             var apart = 0f
             var speedA = 0f
             var speedB = 0f

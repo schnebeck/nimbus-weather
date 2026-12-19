@@ -137,6 +137,25 @@ class CloudTrustTest {
         assertFalse("u ${welled.flow.u.toList()}, agreed ${welled.agreed}", trust.motion("b", "c", welled).moves())
     }
 
+    /** A pair whose pictures did not come says nothing: it goes on along the way, and the pair after it is weighed against that way. */
+    @Test fun aPairWhosePicturesDidNotComeGoesOnAlongTheWay() {
+        val trust = CloudTrust()
+        val east = found(10f, 5f)
+        trust.motion("a", "b", east)
+        assertSame(east.flow, trust.motion("b", "c", null, halfHour))
+        val weak = found(11f, 4f, agreed = 0.1f, blocks = 1)
+        assertSame(weak.flow, trust.motion("c", "d", weak))
+        assertFalse("no way known", CloudTrust().motion("a", "b", null, halfHour).moves())
+    }
+
+    /** Motions found on different lattices are compared place by place. */
+    @Test fun motionsOnDifferentLatticesAreComparedPlaceByPlace() {
+        val coarse = Flow(2, 2, 0f, 0f, 48f, FloatArray(4) { 10f }, FloatArray(4) { 0f })
+        assertTrue(CloudTrust.alike(flow(10f, 0f), coarse))
+        assertTrue(CloudTrust.alike(coarse, flow(11f, 1f)))
+        assertFalse(CloudTrust.alike(flow(-10f, 0f), coarse))
+    }
+
     /** Before a row's first pair the three pairs before it are found, the earliest first. */
     @Test fun theRunUpIsThreePairsBeforeTheRow() {
         assertEquals(listOf(-3 * halfHour, -2 * halfHour, -halfHour), CloudTrust.runUp(0L, halfHour))

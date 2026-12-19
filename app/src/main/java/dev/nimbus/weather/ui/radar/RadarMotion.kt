@@ -41,6 +41,30 @@ class Flow(val gw: Int, val gh: Int, private val x0: Float, private val y0: Floa
     /** The same motion over [k] times the time (a velocity carried over a longer gap). */
     fun scaled(k: Float) = Flow(gw, gh, x0, y0, step, FloatArray(u.size) { u[it] * k }, FloatArray(v.size) { v[it] * k })
 
+    /**
+     * The same motion in the pixels of another picture of the same ground: [k] of its pixels make
+     * one of this picture's, and this picture's corner lies at ([left], [top]) there.
+     */
+    fun seenIn(k: Float, left: Float, top: Float) = Flow(
+        gw, gh, (x0 + 0.5f) * k + left - 0.5f, (y0 + 0.5f) * k + top - 0.5f, step * k, FloatArray(u.size) { u[it] * k }, FloatArray(v.size) { v[it] * k },
+    )
+
+    /** This motion at the nodes of [other]'s lattice. */
+    fun onto(other: Flow): Flow {
+        val at = FloatArray(2)
+        val ou = FloatArray(other.u.size)
+        val ov = FloatArray(other.u.size)
+        for (i in ou.indices) {
+            at(other.x0 + i % other.gw * other.step, other.y0 + i / other.gw * other.step, at)
+            ou[i] = at[0]
+            ov[i] = at[1]
+        }
+        return Flow(other.gw, other.gh, other.x0, other.y0, other.step, ou, ov)
+    }
+
+    /** The farthest any node moves, across or down. */
+    fun farthest(): Float = u.indices.maxOf { max(abs(u[it]), abs(v[it])) }
+
     companion object {
         fun still() = Flow(1, 1, 0f, 0f, 1f, floatArrayOf(0f), floatArrayOf(0f))
     }

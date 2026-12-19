@@ -43,7 +43,8 @@ und KNMI. Keine Werbung, kein Konto, keine Google-Dienste. Die App spricht Deuts
   </tr>
   <tr>
     <td align="center" colspan="3">
-      <b>Herunterladen:</b> <a href="https://github.com/schnebeck/nimbus-weather/releases/latest">Neueste Version (APK)</a>
+      <b>Herunterladen:</b> <a href="https://play.google.com/store/apps/details?id=dev.nimbus.weather">Google Play</a> ·
+      <a href="https://github.com/schnebeck/nimbus-weather/releases/latest">Neueste Version (APK)</a>
       <sub>– Android 8.0 oder neuer, ohne Google Play Services</sub>
     </td>
   </tr>
@@ -51,7 +52,10 @@ und KNMI. Keine Werbung, kein Konto, keine Google-Dienste. Die App spricht Deuts
 
 ## Installation
 
-Die signierten APKs gibt es unter [Releases](https://github.com/schnebeck/nimbus-weather/releases/latest):
+Nimbus gibt es im Play Store: [Nimbus – Wetter für Europa bei Google Play](https://play.google.com/store/apps/details?id=dev.nimbus.weather).
+Von dort installiert, hält der Play Store die App aktuell.
+
+Ohne Play Store: Die signierten APKs gibt es unter [Releases](https://github.com/schnebeck/nimbus-weather/releases/latest):
 
 | Datei | Für |
 |---|---|
@@ -60,6 +64,9 @@ Die signierten APKs gibt es unter [Releases](https://github.com/schnebeck/nimbus
 
 APK aufs Handy kopieren, öffnen und die Installation aus unbekannten Quellen erlauben.
 Voraussetzung: Android 8.0 (API 26). Google Play Services werden nicht benötigt.
+
+Beide Wege liefern dieselbe App mit derselben Signatur: Wer die APK installiert hat, kann ohne
+Neuinstallation auf den Play Store wechseln, und umgekehrt; Orte und Einstellungen bleiben erhalten.
 
 Was die App an wen sendet und was auf dem Handy bleibt: [Datenschutzerklärung](https://schnebeck.github.io/nimbus-weather/PRIVACY.html)
 (Projektseite: <https://schnebeck.github.io/nimbus-weather/>).

@@ -1,0 +1,3 @@
+• Satellite: the clouds' motion is measured in a wide area around the map view – zoomed in close, too, the stream of clouds moves on
+• Satellite: measured over 10 minutes; clouds of up to 260 km/h are followed, very slow ones over the full time between two pictures
+• Satellite: where a picture for the measurement is missing, the clouds go on along their way

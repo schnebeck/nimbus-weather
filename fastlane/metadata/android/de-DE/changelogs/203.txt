@@ -1,0 +1,3 @@
+• Satellit: Die Bewegung der Wolken wird in einem weiten Umfeld um den Kartenausschnitt gemessen – auch nah herangezoomt zieht der Wolkenstrom durch
+• Satellit: Gemessen wird über 10 Minuten; Wolken bis 260 km/h werden verfolgt, sehr langsame über den vollen Abstand zweier Bilder
+• Satellit: Fehlt ein Bild für die Messung, ziehen die Wolken auf ihrem bisherigen Weg weiter

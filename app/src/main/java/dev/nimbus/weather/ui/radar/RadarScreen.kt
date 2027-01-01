@@ -588,7 +588,7 @@ fun RadarScreen(
         val showable = rememberCanShow(player.ready, frame, timeline, player::canShow)
         val stillLoading = timeline != null && styleReady && (buffering || !showable || loadedFrames < total)
         RadarStatusHint(
-            error, stillLoading, loadedFrames, total, netStatus,
+            error, stillLoading, loadedFrames, total, netStatus, dev.nimbus.weather.ui.components.mapSourceNotes(),
             Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBarsStable).padding(top = 64.dp, start = 24.dp, end = 24.dp),
         ) {
             error = false; ready = false; playing = false

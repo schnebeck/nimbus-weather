@@ -280,10 +280,12 @@ private fun WeatherContent(
     // The page as a list of cards. In columns only the sky, the alerts, the offline note and the
     // sources span them all: a card over all columns closed them like a line – the shorter one
     // stayed empty above it beside a long card (an opened day of the 10-day forecast)
+    val troubled = dev.nimbus.weather.ui.components.sourceTrouble()
     val built = spanLonely(buildList {
         // the sky above the cards: double-tapping it switches full screen (the header drawn over it has no touch of its own)
         add(PageItem("header-space", true) { Spacer(Modifier.fillMaxWidth().height(with(density) { expandedPx.toDp() } - 12.dp).fullscreenByDoubleTap()) })
         if (stale) add(PageItem("offline", true) { OfflineBanner(data) })
+        troubled.forEach { trouble -> add(PageItem("source-${trouble.source}", true) { dev.nimbus.weather.ui.components.SourceBanner(trouble) }) }
         lightning?.takeIf { it.current(now) }?.let { n -> add(PageItem("lightning", true) { LightningNote(n, now, onOpenLightning) }) }
         if (data.alerts.isNotEmpty() && cards.shows(WeatherCard.ALERTS)) add(PageItem("alerts", true) { AlertsCard(data.alerts) })
         // The cards in the order chosen in the settings (Settings → Cards)

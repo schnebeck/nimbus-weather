@@ -74,13 +74,17 @@ class NimbusApp : Application() {
 }
 
 class AppContainer(app: Application) {
+    /** How the watched sources answer, told from every call of the clients below. */
+    val health = dev.nimbus.weather.util.SourceHealth()
+    private val watch = dev.nimbus.weather.util.SourceWatch(health, online = { dev.nimbus.weather.util.Online.works(app) })
+
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .cache(Cache(File(app.cacheDir, "http"), 20L * 1024 * 1024))
         .retryOnConnectionFailure(true)
-        // every call of the app (and of the map, built from this) for the activity log
-        .eventListenerFactory(dev.nimbus.weather.util.ActivityLog.events)
+        // every call of the app (and of the map, built from this): for the activity log and for the sources' health
+        .eventListenerFactory { call -> dev.nimbus.weather.util.ActivityLog.events.create(call) + watch.create(call) }
         .build()
 
     /** Client used by MapLibre: the base map, the DWD's warnings, the satellite picture (the radar comes from [dev.nimbus.weather.ui.radar.RadarStore]). */

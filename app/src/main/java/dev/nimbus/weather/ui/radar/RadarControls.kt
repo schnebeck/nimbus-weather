@@ -239,10 +239,10 @@ internal fun rememberCanShow(ready: kotlinx.coroutines.flow.StateFlow<Int>, fram
 @Composable
 internal fun RadarStatusHint(
     error: Boolean, stillLoading: Boolean, loadedFrames: Int, total: Int, net: RadarNetStatus.State,
-    modifier: Modifier, onReload: () -> Unit,
+    sources: List<String>, modifier: Modifier, onReload: () -> Unit,
 ) {
     val trouble = net.failed > 0 || net.fromCache > 0
-    if (!error && !stillLoading && !trouble) return
+    if (!error && !stillLoading && !trouble && sources.isEmpty()) return
     Column(
         modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xCC0B1424)).padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -259,6 +259,10 @@ internal fun RadarStatusHint(
                 )
             }
         }
+        sources.forEachIndexed { i, note ->
+            if (i > 0 || stillLoading && !error) Spacer(Modifier.height(6.dp))
+            Text(note, color = Color(0xFFFFD27A), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
         val msg = when {
             error -> R.string.radar_error
             net.failed > 0 && net.fromCache > 0 -> R.string.radar_partly_cached
@@ -266,7 +270,7 @@ internal fun RadarStatusHint(
             else -> null
         }
         if (msg != null) {
-            if (stillLoading && !error) Spacer(Modifier.height(6.dp))
+            if (stillLoading && !error || sources.isNotEmpty()) Spacer(Modifier.height(6.dp))
             Text(stringResource(msg), color = Color(0xFFFFD27A), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(Modifier.height(4.dp))
             Text(

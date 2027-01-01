@@ -930,4 +930,11 @@
         <item quantity="one">%1$d warning of a lower level</item>
         <item quantity="other">%1$d warnings of a lower level</item>
     </plurals>
+    <string name="source_slow">%1$s is answering very slowly right now – data from there may be missing or older.</string>
+    <string name="source_silent">%1$s is not answering right now – data from there may be missing or older.</string>
+    <string name="source_dwd_maps">The DWD\'s map service (radar, warning map, lightning)</string>
+    <string name="source_dwd_files">The DWD\'s open data server (radar, pollen)</string>
+    <string name="source_bright_sky">Bright Sky (the DWD\'s measurements and warnings)</string>
+    <string name="source_open_meteo">Open-Meteo (forecast)</string>
+    <string name="source_eumetview">EUMETView (satellite picture)</string>
 </resources>

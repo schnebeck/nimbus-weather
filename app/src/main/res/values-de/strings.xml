@@ -919,4 +919,11 @@
         <item quantity="one">%1$d Warnung geringerer Stufe</item>
         <item quantity="other">%1$d Warnungen geringerer Stufe</item>
     </plurals>
+    <string name="source_slow">%1$s antwortet gerade sehr langsam – Daten von dort können fehlen oder älter sein.</string>
+    <string name="source_silent">%1$s antwortet gerade nicht – Daten von dort können fehlen oder älter sein.</string>
+    <string name="source_dwd_maps">Der Kartendienst des DWD (Radar, Warnkarte, Blitze)</string>
+    <string name="source_dwd_files">Der Open-Data-Server des DWD (Radar, Pollen)</string>
+    <string name="source_bright_sky">Bright Sky (Messwerte und Warnungen des DWD)</string>
+    <string name="source_open_meteo">Open-Meteo (Vorhersage)</string>
+    <string name="source_eumetview">EUMETView (Satellitenbild)</string>
 </resources>

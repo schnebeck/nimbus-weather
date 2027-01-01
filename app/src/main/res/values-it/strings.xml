@@ -938,4 +938,11 @@
         <item quantity="many">%1$d avvisi di livello inferiore</item>
         <item quantity="other">%1$d avvisi di livello inferiore</item>
     </plurals>
+    <string name="source_slow">%1$s risponde molto lentamente in questo momento – i dati da lì possono mancare o essere meno recenti.</string>
+    <string name="source_silent">%1$s non risponde in questo momento – i dati da lì possono mancare o essere meno recenti.</string>
+    <string name="source_dwd_maps">Il servizio mappe del DWD (radar, mappa delle allerte, fulmini)</string>
+    <string name="source_dwd_files">Il server open data del DWD (radar, pollini)</string>
+    <string name="source_bright_sky">Bright Sky (misure e allerte del DWD)</string>
+    <string name="source_open_meteo">Open-Meteo (previsioni)</string>
+    <string name="source_eumetview">EUMETView (immagine satellitare)</string>
 </resources>

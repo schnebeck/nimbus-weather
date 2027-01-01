@@ -1,0 +1,3 @@
+• Antwortet eine Datenquelle gerade sehr langsam oder gar nicht, nennt die App sie beim Namen – auf der Wetterseite und im Radar: Kartendienst und Open-Data-Server des DWD, Bright Sky, Open-Meteo, EUMETView
+• Liegt es am eigenen Netz, wird keine Quelle genannt
+• Der Hinweis endet von selbst, sobald die Quelle wieder zügig antwortet

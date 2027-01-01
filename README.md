@@ -235,6 +235,18 @@ Was die App an wen sendet und was auf dem Handy bleibt: [Datenschutzerklärung](
   neue Ort übernommen ist; dann werden die Kacheln nacheinander grün. Neu laden holt alles frisch
   (ohne Cache, auch Stationslisten und Gezeiten); scheitert ein Abruf, stehen die Altdaten gelb da
   und werden beim nächsten Mal erneut versucht.
+- **Quelle langsam oder still**: Antwortet eine der tragenden Quellen gerade sehr langsam oder gar
+  nicht, nennt die App sie beim Namen – auf der Wetterseite und, für die Quellen der Karte, im Radar:
+  Kartendienst und Open-Data-Server des DWD, Bright Sky, Open-Meteo, EUMETView. Abgelesen wird das
+  an den Abrufen, die die App ohnehin macht: Von den letzten höchstens acht Abrufen einer Quelle
+  aus den letzten drei Minuten hat mindestens die Hälfte fünf Sekunden oder länger auf das erste
+  Byte gewartet, keine Antwort bekommen oder wurde als überlastet abgewiesen (mindestens drei
+  Abrufe). Wartezeit hinter einem laufenden Download derselben Quelle zählt nicht, beim
+  Dateiserver des DWD mit seinen großen Radardateien zählt nur der Ausfall. Genannt wird
+  eine Quelle nur, wenn die Abrufe bei anderen Betreibern zeigen, dass das eigene Netz in Ordnung
+  ist: mindestens drei aus den letzten drei Minuten, sonst aus der letzten Viertelstunde, und
+  mehrheitlich gut. Der Hinweis endet von selbst, sobald die Quelle zügig antwortet oder drei
+  Minuten kein Abruf mehr lief. Er gilt der Antwortzeit, nicht der Geschwindigkeit eines Downloads.
 - **Haltbarkeit**: Jeder Teil der Daten hat seine eigene: Vorhersage, Station, Bürgersensoren und
   Hochwassermeldungen 10 Minuten, Pegel 15, Luftqualität und Badestellen 60, Pollen 3 Stunden. Ist er
   abgelaufen, meldet er das selbst – sein Punkt wird im selben Moment gelb (kein Zeitgeber, der die

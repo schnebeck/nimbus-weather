@@ -229,6 +229,18 @@ What the app sends to whom and what stays on the phone: [privacy policy](https:/
   everything for "My location" is yellow and waits until it is confirmed or the new place is taken;
   then the cards turn green one by one. A reload fetches everything anew (no cache, station lists and
   tides too); if a request fails, the old data stay, yellow, and are tried again next time.
+- **Source slow or silent**: where one of the sources the app rests on answers very slowly or not
+  at all right now, the app names it – on the weather page and, for the map's sources, in the
+  radar: the DWD's map service and open data server, Bright Sky, Open-Meteo, EUMETView. It is told
+  from the requests the app makes anyway: of a source's latest eight requests at most within the
+  last three minutes, half or more waited five seconds or longer for the first byte, got no
+  answer, or were turned away as overloaded (three requests at least). Time spent waiting behind
+  a running download from the same source does not count, and for the DWD's file server with
+  its large radar files only failures do. A source is named only where the
+  requests to other operators show that the device's own network is well: three at least from
+  the last three minutes, else from the last quarter of an hour, and most of them good. The note
+  ends by itself once the source answers promptly or no request has run for three minutes. It
+  tells of the time to an answer, not of the speed of a download.
 - **Shelf life**: each part of the data has its own – forecast, station, citizen sensors and flood
   alerts 10 minutes, gauges 15, air quality and bathing waters 60, pollen 3 hours. Past it, the part
   tells so itself – its dot turns yellow that very moment (no timer redrawing the page) – and only
